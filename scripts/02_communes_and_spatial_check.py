@@ -41,6 +41,11 @@ def main() -> None:
 
     douars = pd.read_csv(args.out / "douars.csv", dtype={"douar_id": str, "commune_code_7": str}, encoding="utf-8-sig")
     match = pd.read_csv(args.out / "douar_matching.csv", dtype={"douar_id": str}, encoding="utf-8-sig")
+    # Relu depuis le CSV, les colonnes qa_* arrivent en texte ou en objets : on les remet en booléens
+    # (sinon elles sont écrites en TEXT dans le GeoPackage et les filtres QGIS "= 1" ne trouvent rien).
+    for c in ("qa_outside_rough_bbox", "qa_shared_point", "qa_far_from_fraction"):
+        if c in match.columns:
+            match[c] = match[c].map({True: True, False: False, "True": True, "False": False}).astype("boolean")
 
     # ---------------------------------------------------------------- communes
     com = gpd.read_file(args.topojson, layer="communes")
