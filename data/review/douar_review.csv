@@ -1,7 +1,7 @@
 ﻿douar_id,review_status,reviewed_by,reviewed_on,note
-1510605206003,,,,
-1510605206004,,,,
-1510701202006,,,,
-1510701202007,,,,
-1510509201004,,,,
-1510323204005,,,,
+1510605206003,unmatched,Zakaria,2026-11-13,Point partage avec la Basse Klala ; libelle OSM = Aqlala as-Sufla ; douar a relocaliser (751 hab.)
+1510605206004,probable,Zakaria,2026-11-13,Libelle OSM concordant (meme source donc non independant) ; pas de second indice
+1510701202006,probable,Zakaria,2026-11-13,Aucun element OSM autour du point (ni bati ni route ni libelle) ; position non verifiable ; a controler sur imagerie
+1510701202007,probable,Zakaria,2026-11-13,Plusieurs empreintes de batiments OSM dispersees a moins de 100 m ; coherent avec un douar eclate
+1510509201004,probable,Zakaria,2026-11-13,Libelle OSM concordant pres d'un cours d'eau en zone boisee ; 2 batiments OSM a environ 200 m ; pas de contradiction
+1510323204005,probable,Zakaria,2026-11-13,Libelle OSM concordant ; aucun bati OSM visible autour ; zone isolee ; a controler sur imagerie
