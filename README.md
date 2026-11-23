@@ -1,1 +1,74 @@
 # RifAccess
+
+Accessibilité des douars ruraux de la province de Chefchaouen (région Tanger-Tétouan-Al Hoceïma), à partir du RGPH 2024 (HCP).
+
+## Arborescence
+
+```
+RifAccess/
+├── scripts/                     Scripts du pipeline, à lancer dans l'ordre
+│   ├── 01_build_douars.py       Douars, population, points candidats
+│   └── 02_communes_and_spatial_check.py   Limites communales + test point → commune
+├── data/
+│   ├── raw/                     Données sources non modifiées (non versionnées)
+│   ├── external/                Dépôts tiers clonés, ex. morocco-communes (non versionnés)
+│   ├── processed/               Sorties générées par les scripts
+│   └── review/                  Fichiers de revue manuelle (QGIS)
+├── rifaccess/                   Pipeline d'accessibilité (paquet Python)
+├── ingestion/hcp/profile_hcp.py Profilage local du classeur HCP
+├── tests/                       Tests du pipeline (pytest)
+├── config.yaml                  Paramètres du pipeline
+├── docs/                        Documentation détaillée par mission
+├── _archive/                    Anciens essais, gardés en local (non versionnés)
+└── requirements.txt             Dépendances Python
+```
+
+## Installation
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+git clone --depth 1 https://github.com/zkousama/morocco-communes.git data/external/morocco-communes
+```
+
+Le classeur HCP doit être placé dans `data/raw/population/`.
+
+## Documentation
+
+- Mission 1 (population, douars, limites administratives) : [docs/README_member1.md](docs/README_member1.md)
+- Contrôles qualité : [data/processed/qa_report.md](data/processed/qa_report.md)
+
+## Pipeline d'accessibilité (V0, données synthétiques)
+
+Le paquet `rifaccess/` enchaîne Raw → Staging → Core → Analytics : distance directe et réseau, écart et ratio de détour vers écoles et santé, RAI Proxy (non officiel), population exposée, rapport qualité. Paramètres dans `config.yaml` (hypothèses de travail, pas des normes).
+
+```bash
+python -m rifaccess.pipeline     # mode synthetic par défaut
+pytest -q                        # 11 tests
+```
+
+> ⚠️ En mode `synthetic`, les données sont tirées au hasard et chaque sortie est étiquetée `SYNTHETIQUE`. Aucun chiffre produit ainsi n'est un résultat de terrain.
+
+Sorties : `data/staging/`, `data/core/`, `data/analytics/` (dont `quality_report.csv` et `run_metadata.json`), non versionnées.
+
+### Données réelles et confidentialité
+
+- Le fichier de coordonnées des douars est confidentiel : il reste en local dans `data/raw/confidential/` (ignoré par Git, comme tout nom contenant `confidential`, `coordonnees` ou `coordinates`).
+- `data_mode: real` lit par défaut les sorties de la Mission 1 (`real.douars_source: mission1`) :
+  - `data/processed/douars.csv` est la liste maîtresse (population HCP) ; `douar_matching.csv` apporte le point candidat, joint **sur `douar_id` uniquement** ;
+  - seuls les statuts listés dans `real.mission1.accepted_match_status` reçoivent un point (hypothèse : `probable` et `approximate` tant qu'aucun point n'est `confirmed`). Les autres douars restent dans les tables, sans coordonnées, non analysables et comptés dans le rapport qualité ;
+  - `match_status`, `location_method`, `licence_status` et les drapeaux `qa_*` sont reportés dans `dim_douar`.
+- `real.douars_source: csv` lit à la place un fichier unique (ex. coordonnées reçues), via `real.column_map`.
+- L'emprise d'étude est l'union des polygones de `real.study_area` (`data/processed/communes.gpkg`). Le rectangle `study_bbox` ne sert qu'au mode synthétique : il ne couvre pas toute la province.
+- Routes et établissements attendus dans `data/raw/osm/roads.gpkg` et `facilities.gpkg` (Missions 2 et 3). Sans eux, le mode real s'arrête avec la liste des fichiers manquants. `crs_work` reste à confirmer.
+- Lire `data/analytics/quality_report.csv` et `graph_connected_components` dans `run_metadata.json` avant toute analyse (le routage suppose des routes « nodées »).
+- Avant tout push : vérifier `git status`, ne jamais faire `git add -f` sur `data/`. Les sorties dérivées ne se publient qu'avec l'accord de la source.
+
+## Profilage du classeur HCP (local)
+
+```bash
+python ingestion/hcp/profile_hcp.py data/raw/population/<classeur>.xlsx
+```
+
+Écrit `docs/hcp_data_profile.generated.md` (ignoré par Git) : feuilles, ligne d'en-tête détectée (hypothèse à vérifier), colonnes, types, nuls, doublons, lignes de total, clés candidates, colonnes évoquant des coordonnées, SHA-256 du fichier. **Aucune valeur de cellule** par défaut (`--examples N` pour en ajouter). Le classeur n'est jamais modifié. Relire le rapport avant de le partager : noms de colonnes et totaux y figurent.

@@ -4,3 +4,24 @@ data/raw/
 data/external/
 *.duckdb
 _archive/
+.vscode/
+
+# --- Pipeline rifaccess : sorties générées, jamais versionnées ---
+data/staging/
+data/core/
+data/analytics/
+data/synthetic/
+
+# Garde-fous pour tout fichier de coordonnées confidentiel
+*confidential*
+*coordonnees*
+*coordinates*
+
+# Secrets / outils
+.env
+*.env
+*.pyc
+.pytest_cache/
+
+# Profil HCP généré : à relire avant tout versionnement
+docs/hcp_data_profile.generated.md
