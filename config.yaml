@@ -1,0 +1,42 @@
+# RifAccess — configuration du pipeline
+# Tous les paramètres analytiques ci-dessous sont des HYPOTHÈSES DE TRAVAIL,
+# pas des normes officielles. À confirmer après la phase de découverte des données.
+
+data_mode: synthetic        # synthetic | real
+
+crs_geo: EPSG:4326
+crs_work: EPSG:32630        # UTM 30N — hypothèse de départ (Chefchaouen ~ -5.3° E) ; à valider/justifier
+study_bbox: [-5.60, 34.90, -4.90, 35.40]   # rectangle de repli (mode synthetic, ou si real.study_area est vide) ; ne couvre PAS toute la province
+
+snap_tolerance_m: 3000      # distance max douar/établissement -> route pour être raccordé au graphe
+eligible_road_classes: [primary, secondary, tertiary, unclassified, track]   # à définir (route praticable ?)
+rai_thresholds_m: [1000, 2000, 3000]                 # série de sensibilité ; 2000 = référence générale du RAI
+service_thresholds_m: {school: 3000, health: 5000}   # paramètres d'analyse, PAS des normes
+
+paths:
+  synthetic_dir: data/synthetic
+  staging_dir: data/staging
+  core_dir: data/core
+  analytics_dir: data/analytics
+
+# Utilisé uniquement si data_mode: real. Ces fichiers restent en local (voir .gitignore).
+real:
+  study_area: data/processed/communes.gpkg   # emprise = union des communes de la Mission 1 (remplace study_bbox)
+  douars_source: mission1   # mission1 (sorties de scripts/01) | csv (fichier unique, ex. coordonnées reçues)
+  mission1:
+    douars_csv: data/processed/douars.csv              # liste maîtresse : 1 ligne par douar, population HCP
+    matching_csv: data/processed/douar_matching.csv    # point candidat + statut, jointure sur douar_id
+    # Statuts dont le point est utilisé — HYPOTHÈSE DE TRAVAIL. Aucun point n'est encore « confirmed »
+    # (revue QGIS à faire). Pour une analyse prudente : [confirmed, probable].
+    accepted_match_status: [confirmed, probable, approximate]
+  # douars_source: csv -> fichier unique avec les colonnes de column_map
+  douars_csv: data/raw/confidential/douars_coordinates.csv
+  roads: data/raw/osm/roads.gpkg
+  facilities: data/raw/osm/facilities.gpkg
+  # nom de colonne dans le fichier réel -> nom attendu par le pipeline
+  column_map:
+    douar_id: douar_id
+    name: name
+    population: population
+    lon: lon
+    lat: lat
