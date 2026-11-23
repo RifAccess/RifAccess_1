@@ -20,6 +20,8 @@ RifAccess/
 ├── config.yaml                  Paramètres du pipeline
 ├── docs/                        Documentation détaillée par mission
 ├── _archive/                    Anciens essais, gardés en local (non versionnés)
+├── docker-compose.yml           Base PostgreSQL/PostGIS locale
+├── .env.example                 Modèle des identifiants locaux (copier en .env)
 └── requirements.txt             Dépendances Python
 ```
 
@@ -38,6 +40,18 @@ Le classeur HCP doit être placé dans `data/raw/population/`.
 
 - Mission 1 (population, douars, limites administratives) : [docs/README_member1.md](docs/README_member1.md)
 - Contrôles qualité : [data/processed/qa_report.md](data/processed/qa_report.md)
+
+## Base PostgreSQL / PostGIS (Docker)
+
+PostgreSQL 16 + PostGIS 3.4, en local uniquement (port lié à `127.0.0.1`). Prérequis : Docker Desktop démarré.
+
+```bash
+cp .env.example .env          # puis choisir un mot de passe local ; .env est ignoré par Git
+docker compose up -d
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT PostGIS_Full_Version();"'
+```
+
+Les données de la base vivent dans le volume Docker `pgdata` (`docker compose down -v` les efface). Le pipeline n'écrit pas encore dans la base : il produit des GPKG/CSV.
 
 ## Pipeline d'accessibilité (V0, données synthétiques)
 
