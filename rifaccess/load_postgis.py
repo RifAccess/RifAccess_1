@@ -36,7 +36,8 @@ def engine_from_env(env=None):
     e = env or read_env()
     return create_engine(URL.create("postgresql+psycopg", username=e["POSTGRES_USER"],
                                     password=e["POSTGRES_PASSWORD"], host="127.0.0.1",  # = port publié par docker-compose ; « localhost » tente d'abord ::1 sous Windows
-                                    port=int(e.get("POSTGRES_PORT", 5432)), database=e["POSTGRES_DB"]))
+                                    port=int(e.get("POSTGRES_PORT", 5432)), database=e["POSTGRES_DB"]),
+                         connect_args={"connect_timeout": 5})   # base locale : échouer vite si Docker est arrêté
 
 
 def load(config_path=None, engine=None, schema_prefix=""):

@@ -89,6 +89,7 @@ def run(config_path=None, seed=42):
             "run_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "rifaccess_version": __version__, "python": platform.python_version(),
             "crs_work": cfg["crs_work"], "snap_tolerance_m": cfg["snap_tolerance_m"],
+            "detour_min_straight_m": cfg["detour_min_straight_m"],
             "study_area": (cfg["real"].get("study_area") if mode == "real" else None) or f"bbox {cfg['study_bbox']}",
             "coordinates_source": ("synthetic" if mode == "synthetic" else
                                    "official_coordinates" if "official_coordinates" in paths else

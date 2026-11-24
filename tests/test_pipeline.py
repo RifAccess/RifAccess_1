@@ -56,3 +56,19 @@ def test_rerun_is_deterministic():
     a = run(seed=7)["accessibility"].sort_values(["douar_key", "service_type"]).reset_index(drop=True)
     b = run(seed=7)["accessibility"].sort_values(["douar_key", "service_type"]).reset_index(drop=True)
     pd.testing.assert_frame_equal(a, b)
+
+
+def test_no_detour_ratio_below_threshold(tmp_path):
+    """Sous detour_min_straight_m : pas de ratio, mais l'écart en mètres reste fourni."""
+    import yaml
+    from rifaccess.config import load_config
+    cfg = {k: v for k, v in load_config().items() if k != "_root"}
+    cfg["paths"] = {k: str(tmp_path / k) for k in cfg["paths"]}
+    cfg["detour_min_straight_m"] = 3000
+    cp = tmp_path / "config.yaml"
+    cp.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    fa = run(cp, seed=1)["accessibility"].dropna(subset=["network_distance_m"])
+    short, long_ = fa[fa["straight_distance_m"] < 3000], fa[fa["straight_distance_m"] >= 3000]
+    assert len(short) > 0 and len(long_) > 0
+    assert short["detour_ratio"].isna().all() and short["gap_m"].notna().all()
+    assert long_["detour_ratio"].notna().all()
