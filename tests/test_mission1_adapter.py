@@ -102,3 +102,56 @@ def test_real_mode_end_to_end_with_mission1(tmp_path):
     assert q.loc["dans l'emprise d'étude", "n_issues"] == 1
     assert len(res["staged"]) == 5                             # aucune ligne supprimée en staging
     assert (tmp_path / "out" / "core_dir" / "dim_douar.gpkg").exists()
+
+
+# --- Coordonnées officielles (fichier FICTIF en Lambert Nord Maroc, EPSG:26191)
+
+def _write_fake_official(d, ids, lonlat, crs="EPSG:26191"):
+    pts = gpd.GeoSeries(gpd.points_from_xy(*zip(*lonlat)), crs="EPSG:4326").to_crs(crs)
+    pd.DataFrame({"CODE_DOUAR": ids, "X": pts.x, "Y": pts.y}).to_csv(d / "official.csv", index=False)
+    return d / "official.csv"
+
+
+def test_official_coordinates_replace_candidates(tmp_path):
+    dp, mp = _write_fake_mission1(tmp_path)
+    # IDS[3] (unmatched en Mission 1) a un point officiel ; IDS[4] est absent du fichier officiel
+    op = _write_fake_official(tmp_path, IDS[:4], [(-5.20, 35.10), (-5.21, 35.11), (-5.22, 35.12), (-5.23, 35.13)])
+    off = ingest.read_official_coordinates(op, "CODE_DOUAR", "X", "Y", "EPSG:26191", IDS)
+    out = ingest.read_douars_mission1(dp, mp, ["probable"], off).set_index("douar_id")
+    assert abs(out.loc[IDS[0], "lon"] - (-5.20)) < 1e-6 and abs(out.loc[IDS[0], "lat"] - 35.10) < 1e-6
+    assert out.loc[IDS[3], "location_method"] == "hcp_official"          # point officiel même si unmatched
+    assert out.loc[IDS[4], ["lon", "lat"]].isna().all()                   # absent : pas de repli sur le candidat
+    assert out.loc[IDS[4], "location_method"] == "none"
+    assert out.loc[IDS[0], "match_status"] == "probable"                  # info Mission 1 conservée
+
+
+def test_official_wrong_crs_is_rejected(tmp_path):
+    op = _write_fake_official(tmp_path, IDS[:3], [(-5.20, 35.10)] * 3)
+    with pytest.raises(ValueError, match="hors du Maroc"):                 # Lambert lu comme lon/lat
+        ingest.read_official_coordinates(op, "CODE_DOUAR", "X", "Y", "EPSG:4326", IDS)
+
+
+def test_official_no_common_code_is_rejected(tmp_path):
+    op = _write_fake_official(tmp_path, ["999", "998"], [(-5.20, 35.10)] * 2)
+    with pytest.raises(ValueError, match="aucun code en commun"):
+        ingest.read_official_coordinates(op, "CODE_DOUAR", "X", "Y", "EPSG:26191", IDS)
+
+
+def test_real_mode_with_official_coordinates(tmp_path):
+    cfg = load_config()
+    _write_fake_mission1(tmp_path)
+    synthetic.generate(cfg, tmp_path / "osm", seed=3)
+    _write_fake_official(tmp_path, IDS[:4], [(-5.25, 35.15), (-5.24, 35.16), (-5.26, 35.14), (-5.245, 35.155)])
+    cfg_real = {k: v for k, v in cfg.items() if k != "_root"}
+    cfg_real.update(data_mode="real", paths={k: f"out/{k}" for k in cfg["paths"]})
+    cfg_real["real"] = {"douars_source": "mission1", "roads": "osm/roads.gpkg", "facilities": "osm/facilities.gpkg",
+                        "mission1": {"douars_csv": "douars.csv", "matching_csv": "douar_matching.csv",
+                                     "accepted_match_status": ["probable"],
+                                     "official_coordinates": {"csv": "official.csv", "id_column": "CODE_DOUAR",
+                                                              "x_column": "X", "y_column": "Y", "crs": "EPSG:26191"}}}
+    cp = tmp_path / "config.yaml"
+    cp.write_text(yaml.safe_dump(cfg_real, allow_unicode=True), encoding="utf-8")
+    res = run(cp)
+    assert res["meta"]["coordinates_source"] == "official_coordinates"
+    keys = set(res["accessibility"]["douar_key"])
+    assert set(IDS[:4]) <= keys and IDS[4] not in keys

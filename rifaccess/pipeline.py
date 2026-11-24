@@ -4,6 +4,7 @@ import json
 import platform
 from datetime import datetime, timezone
 import geopandas as gpd
+import pandas as pd
 
 from . import __version__, ingest, quality, accessibility, indicators, synthetic
 from .config import load_config, resolve
@@ -26,6 +27,9 @@ def run(config_path=None, seed=42):
             m1 = r["mission1"]
             paths["douars"] = resolve(cfg, m1["douars_csv"])
             paths["matching"] = resolve(cfg, m1["matching_csv"])
+            oc = m1.get("official_coordinates") or {}
+            if oc.get("csv"):
+                paths["official_coordinates"] = resolve(cfg, oc["csv"])
         elif source == "csv":
             paths["douars"] = resolve(cfg, r["douars_csv"])
         else:
@@ -34,7 +38,13 @@ def run(config_path=None, seed=42):
         if missing:
             raise FileNotFoundError("Fichiers d'entrée introuvables (mode real) :\n  " + "\n  ".join(missing))
         if source == "mission1":
-            raw_douars = ingest.read_douars_mission1(paths["douars"], paths["matching"], m1["accepted_match_status"])
+            official = None
+            if "official_coordinates" in paths:
+                master_ids = pd.read_csv(paths["douars"], dtype={"douar_id": str}, encoding="utf-8-sig")["douar_id"]
+                official = ingest.read_official_coordinates(paths["official_coordinates"], oc["id_column"],
+                                                            oc["x_column"], oc["y_column"], oc["crs"], master_ids)
+            raw_douars = ingest.read_douars_mission1(paths["douars"], paths["matching"],
+                                                     m1["accepted_match_status"], official)
         else:
             raw_douars = ingest.read_douars(paths["douars"], r["column_map"])
         study_area = ingest.read_study_area(paths["study_area"], cfg) if "study_area" in paths else None
@@ -80,6 +90,9 @@ def run(config_path=None, seed=42):
             "rifaccess_version": __version__, "python": platform.python_version(),
             "crs_work": cfg["crs_work"], "snap_tolerance_m": cfg["snap_tolerance_m"],
             "study_area": (cfg["real"].get("study_area") if mode == "real" else None) or f"bbox {cfg['study_bbox']}",
+            "coordinates_source": ("synthetic" if mode == "synthetic" else
+                                   "official_coordinates" if "official_coordinates" in paths else
+                                   cfg["real"].get("douars_source", "csv")),
             "douars_source": None if mode == "synthetic" else cfg["real"].get("douars_source", "csv"),
             "accepted_match_status": (cfg["real"]["mission1"]["accepted_match_status"]
                                       if mode == "real" and cfg["real"].get("douars_source") == "mission1" else None),
