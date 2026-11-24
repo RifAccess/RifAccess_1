@@ -9,7 +9,10 @@ crs_work: EPSG:32630        # UTM 30N — hypothèse de départ (Chefchaouen ~ -
 study_bbox: [-5.60, 34.90, -4.90, 35.40]   # rectangle de repli (mode synthetic, ou si real.study_area est vide) ; ne couvre PAS toute la province
 
 snap_tolerance_m: 3000      # distance max douar/établissement -> route pour être raccordé au graphe
-eligible_road_classes: [primary, secondary, tertiary, unclassified, track]   # à définir (route praticable ?)
+# Réseau routier carrossable (mode « route »). Sans residential/living_street/service, le graphe OSM réel
+# se fragmentait (171 composantes -> 14). path/footway/steps exclus : relèvent d'un futur mode « marche ».
+eligible_road_classes: [trunk, trunk_link, primary, primary_link, secondary, secondary_link, tertiary, tertiary_link,
+                        unclassified, residential, living_street, service, track]   # à définir (route praticable toute saison ?)
 rai_thresholds_m: [1000, 2000, 3000]                 # série de sensibilité ; 2000 = référence générale du RAI
 service_thresholds_m: {school: 3000, health: 5000}   # paramètres d'analyse, PAS des normes
 
