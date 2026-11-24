@@ -32,6 +32,15 @@ real:
     # Statuts dont le point est utilisé — HYPOTHÈSE DE TRAVAIL. Aucun point n'est encore « confirmed »
     # (revue QGIS à faire). Pour une analyse prudente : [confirmed, probable].
     accepted_match_status: [confirmed, probable, approximate]
+    # Coordonnées officielles (confidentielles, en local dans data/raw/confidential/).
+    # csv: null -> points candidats Mission 1 (données de test). Renseigné -> remplace TOUS les points ;
+    # un douar absent du fichier n'a pas de point (pas de repli sur le point candidat).
+    official_coordinates:
+      csv: null                 # ex. data/raw/confidential/douars_coordinates.csv
+      id_column: douar_id       # colonne du code douar à 13 chiffres
+      x_column: lon             # longitude, ou X si projection métrique
+      y_column: lat             # latitude, ou Y
+      crs: EPSG:4326            # EPSG:26191 si X/Y en Lambert Nord Maroc
   # douars_source: csv -> fichier unique avec les colonnes de column_map
   douars_csv: data/raw/confidential/douars_coordinates.csv
   roads: data/raw/osm/roads.gpkg

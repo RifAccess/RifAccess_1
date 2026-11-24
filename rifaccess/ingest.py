@@ -35,13 +35,43 @@ MATCHING_KEEP = ["match_status", "match_method", "source_gps", "licence_status",
                  "qa_point_in_declared_commune"]
 
 
-def read_douars_mission1(douars_path, matching_path, accepted_status):
+def read_official_coordinates(path, id_column, x_column, y_column, crs, master_ids):
+    """Lit un fichier de coordonnées (ex. officiel HCP, confidentiel) -> douar_id, lon, lat (EPSG:4326).
+    Les messages d'erreur ne contiennent que des comptages, jamais de valeurs."""
+    c = pd.read_csv(path, dtype={id_column: str}, encoding="utf-8-sig")
+    miss = [k for k in (id_column, x_column, y_column) if k not in c.columns]
+    if miss:
+        raise ValueError(f"Fichier de coordonnées : colonnes {miss} introuvables ({len(c.columns)} colonnes présentes). "
+                         "Ajuster real.mission1.official_coordinates dans config.yaml.")
+    c = c.rename(columns={id_column: "douar_id"})
+    c["douar_id"] = c["douar_id"].str.strip()
+    if c["douar_id"].duplicated().any():
+        raise ValueError(f"Fichier de coordonnées : {int(c['douar_id'].duplicated().sum())} codes douar en double")
+    n_common = c["douar_id"].isin(set(master_ids)).sum()
+    if n_common == 0:
+        raise ValueError("Fichier de coordonnées : aucun code en commun avec douars.csv "
+                         "(colonne clé, format du code ou zéros de tête à vérifier)")
+    x, y = pd.to_numeric(c[x_column], errors="coerce"), pd.to_numeric(c[y_column], errors="coerce")
+    ok = x.notna() & y.notna()
+    pts = gpd.GeoSeries(gpd.points_from_xy(x[ok], y[ok]), crs=crs).to_crs("EPSG:4326")
+    c["lon"], c["lat"] = np.nan, np.nan
+    c.loc[ok, "lon"], c.loc[ok, "lat"] = pts.x.values, pts.y.values
+    in_morocco = c["lon"].between(-17.5, -0.9) & c["lat"].between(20.5, 36.1)
+    if ok.sum() and in_morocco.sum() < 0.5 * ok.sum():
+        raise ValueError(f"Fichier de coordonnées : {int((ok & ~in_morocco).sum())}/{int(ok.sum())} points hors du Maroc "
+                         f"après lecture en {crs}. Le CRS déclaré est probablement faux (ex. EPSG:26191 pour Lambert "
+                         "Nord Maroc, ou colonnes X/Y inversées).")
+    return c[["douar_id", "lon", "lat"]]
+
+
+def read_douars_mission1(douars_path, matching_path, accepted_status, official=None):
     """Adaptateur Mission 1 -> format attendu par le pipeline.
 
     - `douars.csv` est la liste maîtresse (1 ligne par douar, population HCP) ;
     - `douar_matching.csv` apporte le point candidat et son statut ; jointure sur `douar_id` uniquement ;
     - seuls les statuts de `accepted_status` donnent des coordonnées. Les autres douars sont conservés
       sans coordonnées (donc non analysables et signalés), jamais placés sur un centroïde.
+    - `official` (sortie de read_official_coordinates) remplace tous les points candidats.
     """
     d = pd.read_csv(douars_path, dtype={"douar_id": str}, encoding="utf-8-sig")
     m = pd.read_csv(matching_path, dtype={"douar_id": str}, encoding="utf-8-sig")
@@ -66,6 +96,11 @@ def read_douars_mission1(douars_path, matching_path, accepted_status):
     out["location_method"] = np.where(accepted & out["lon"].notna() & out["lat"].notna(),
                                       "mission1_" + out.get("match_method", pd.Series("point", index=out.index)).fillna("point").astype(str),
                                       "none")
+    if official is not None:
+        # Coordonnées officielles : remplacent TOUS les points candidats. Douar absent -> pas de point.
+        o = out[["douar_id"]].merge(official, on="douar_id", how="left")
+        out["lon"], out["lat"] = o["lon"].values, o["lat"].values
+        out["location_method"] = np.where(out["lon"].notna() & out["lat"].notna(), "hcp_official", "none")
     # drapeaux qa_* : booléens avec nuls (douars sans point) -> type booléen nullable, écrivable en GPKG
     tf = {True: True, False: False, "True": True, "False": False}
     for c in [c for c in out.columns if c.startswith("qa_")]:
