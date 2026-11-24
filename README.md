@@ -52,7 +52,15 @@ docker compose up -d
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT PostGIS_Full_Version();"'
 ```
 
-Les données de la base vivent dans le volume Docker `pgdata` (`docker compose down -v` les efface). Le pipeline n'écrit pas encore dans la base : il produit des GPKG/CSV.
+Les données de la base vivent dans le volume Docker `pgdata` (`docker compose down -v` les efface).
+
+Chargement des sorties du pipeline (après `python -m rifaccess.pipeline`) :
+
+```bash
+python -m rifaccess.load_postgis      # option --config, comme le pipeline
+```
+
+Tables créées : `staging.stg_douars` ; `core.dim_douar`, `core.dim_facility`, `core.dim_road` (géométrie EPSG:32630, index spatial) ; `analytics.fact_*`, `analytics.quality_report`, `analytics.run_metadata` (colonne `data_mode` : `SYNTHETIQUE` ou `REEL`). Chaque chargement remplace les tables : pas de doublons. Les fichiers sources restent des fichiers (pas de schéma `raw`). Avec les coordonnées officielles, la base contient ces points : elle reste locale (port lié à `127.0.0.1`).
 
 ## Pipeline d'accessibilité (V0, données synthétiques)
 
@@ -60,7 +68,7 @@ Le paquet `rifaccess/` enchaîne Raw → Staging → Core → Analytics : distan
 
 ```bash
 python -m rifaccess.pipeline     # mode synthetic par défaut
-pytest -q                        # 15 tests
+pytest -q                        # 16 tests (le test PostGIS est sauté si la base ne tourne pas)
 ```
 
 > ⚠️ En mode `synthetic`, les données sont tirées au hasard et chaque sortie est étiquetée `SYNTHETIQUE`. Aucun chiffre produit ainsi n'est un résultat de terrain.
