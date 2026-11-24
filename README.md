@@ -75,6 +75,14 @@ pytest -q                        # 16 tests (le test PostGIS est sauté si la ba
 
 Sorties : `data/staging/`, `data/core/`, `data/analytics/` (dont `quality_report.csv` et `run_metadata.json`), non versionnées.
 
+### Vérification manuelle des itinéraires
+
+```bash
+python -m rifaccess.route_samples     # options --service health, --n, --seed, --config
+```
+
+Écrit `data/analytics/route_samples.gpkg`, à ouvrir dans QGIS : couches `douars` (échantillon : détours max, distances max, tirage aléatoire), `facilities`, `routes` (chemin réseau), `connectors` (raccordements), `straight` (ligne droite). Le script vérifie que chemin + raccordements = `network_distance_m`.
+
 ### Données réelles et confidentialité
 
 - Le fichier de coordonnées des douars est confidentiel : il reste en local dans `data/raw/confidential/` (ignoré par Git, comme tout nom contenant `confidential`, `coordonnees` ou `coordinates`).

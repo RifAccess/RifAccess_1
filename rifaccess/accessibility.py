@@ -4,8 +4,6 @@ import pandas as pd
 import geopandas as gpd
 from .network import RoadNetwork
 
-EPS_DIRECT_M = 1.0  # en dessous, le ratio de détour est indéfini
-
 
 def _min_distance_and_id(points, targets, id_col):
     j = gpd.sjoin_nearest(points[["douar_key", "geometry"]], targets[[id_col, "geometry"]],
@@ -50,7 +48,7 @@ def compute_accessibility(dim_douar, dim_facility, dim_road, cfg):
 
     fa = pd.DataFrame(out)
     fa["gap_m"] = fa["network_distance_m"] - fa["straight_distance_m"]
-    fa["detour_ratio"] = np.where(fa["straight_distance_m"] > EPS_DIRECT_M,
+    fa["detour_ratio"] = np.where(fa["straight_distance_m"] >= cfg["detour_min_straight_m"],
                                   fa["network_distance_m"] / fa["straight_distance_m"], np.nan)
     # distance directe à la route éligible la plus proche (pour le RAI Proxy)
     dist_road, _ = _min_distance_and_id(douars.assign(), roads_ok.reset_index().rename(columns={"index": "road_id"}), "road_id")
