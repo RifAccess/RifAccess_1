@@ -6,6 +6,8 @@ sur les données OSM réelles (connectivité du graphe).
 """
 import networkx as nx
 import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
 
@@ -37,13 +39,19 @@ class RoadNetwork:
 
     def distances_to_nearest(self, fac_nodes, fac_offsets, fac_ids):
         """Dijkstra multi-sources avec décalage de raccordement par établissement.
-        Renvoie {nœud: (distance, facility_id le plus proche)}."""
-        H = self.G.copy()
-        src = "__SRC__"
-        for node, off, fid in zip(fac_nodes, fac_offsets, fac_ids):
-            vf = ("__F__", fid)
-            H.add_edge(vf, node, weight=float(off))
-            H.add_edge(src, vf, weight=0.0)
-        dist, paths = nx.single_source_dijkstra(H, src, weight="weight")
-        return {n: (d, paths[n][1][1]) for n, d in dist.items()
-                if not (isinstance(n, tuple) and n and n[0] == "__F__") and n != src}
+        Renvoie {nœud: (distance, facility_id le plus proche)}.
+        Chaque établissement devient un nœud virtuel relié à son nœud de raccordement ;
+        scipy (min_only) donne la distance et la source la plus proche sans construire les chemins."""
+        n, k = len(self.nodes), len(fac_ids)
+        idx = {node: i for i, node in enumerate(self.nodes)}
+        rows, cols, w = [], [], []
+        for a, b, d in self.G.edges(data="weight"):
+            rows.append(idx[a]); cols.append(idx[b]); w.append(d)
+        for j, (node, off) in enumerate(zip(fac_nodes, fac_offsets)):
+            # un poids nul serait lu comme « pas d'arête » par la matrice creuse
+            rows.append(n + j); cols.append(idx[node]); w.append(max(float(off), 1e-9))
+        mat = csr_matrix((w, (rows, cols)), shape=(n + k, n + k))
+        dist, _, src = dijkstra(mat, directed=False, indices=np.arange(n, n + k),
+                                min_only=True, return_predecessors=True)
+        return {self.nodes[i]: (float(dist[i]), fac_ids[src[i] - n])
+                for i in range(n) if np.isfinite(dist[i])}

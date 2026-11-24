@@ -16,6 +16,7 @@ RifAccess/
 │   └── review/                  Fichiers de revue manuelle (QGIS)
 ├── rifaccess/                   Pipeline d'accessibilité (paquet Python)
 ├── ingestion/hcp/profile_hcp.py Profilage local du classeur HCP
+├── ingestion/osm/extract_osm.py Extraction OSM routes / écoles / santé
 ├── tests/                       Tests du pipeline (pytest)
 ├── config.yaml                  Paramètres du pipeline
 ├── docs/                        Documentation détaillée par mission
@@ -78,6 +79,15 @@ Sorties : `data/staging/`, `data/core/`, `data/analytics/` (dont `quality_report
 - Routes et établissements attendus dans `data/raw/osm/roads.gpkg` et `facilities.gpkg` (Missions 2 et 3). Sans eux, le mode real s'arrête avec la liste des fichiers manquants. `crs_work` reste à confirmer.
 - Lire `data/analytics/quality_report.csv` et `graph_connected_components` dans `run_metadata.json` avant toute analyse (le routage suppose des routes « nodées »).
 - Avant tout push : vérifier `git status`, ne jamais faire `git add -f` sur `data/`. Les sorties dérivées ne se publient qu'avec l'accord de la source.
+
+## Extraction OSM (routes, écoles, santé)
+
+```bash
+curl -L -o data/raw/osm/morocco-latest.osm.pbf https://download.geofabrik.de/africa/morocco-latest.osm.pbf
+python ingestion/osm/extract_osm.py data/raw/osm/<fichier>.osm.pbf     # ~1 min
+```
+
+Écrit `data/raw/osm/roads.gpkg`, `facilities.gpkg` et `osm_extract_metadata.json` (fichier source, MD5, date, règles, comptages), non versionnés. Emprise : `communes.gpkg` + 5 km (`--buffer-m`) ; les routes qui touchent l'emprise sont gardées entières. Écoles : `amenity=school|college` ; santé : `amenity=hospital|clinic|doctors` ou `healthcare=hospital|clinic|centre|doctor` (choix de l'équipe, à valider). Tags d'origine conservés ; `validation_status = unverified` : présence dans OSM ≠ établissement ouvert. Attribution obligatoire : © OpenStreetMap contributors, ODbL.
 
 ## Profilage du classeur HCP (local)
 
