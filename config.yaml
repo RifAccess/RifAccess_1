@@ -5,8 +5,8 @@
 data_mode: synthetic        # synthetic | real
 
 crs_geo: EPSG:4326
-crs_work: EPSG:32630        # UTM 30N — hypothèse de départ (Chefchaouen ~ -5.3° E) ; à valider/justifier
-study_bbox: [-5.60, 34.90, -4.90, 35.40]   # rectangle de repli (mode synthetic, ou si real.study_area est vide) ; ne couvre PAS toute la province
+crs_work: EPSG:32630        # UTM 30N (zone -6°/0°) ; région TTA de -6,24° à -3,80° : l'ouest (Larache, Asilah) déborde légèrement, distorsion très faible
+study_bbox: [-5.60, 34.90, -4.90, 35.40]   # rectangle de repli (mode synthetic, ou si real.study_area est vide) ; ne couvre PAS la zone d'étude
 
 snap_tolerance_m: 3000      # distance max douar/établissement -> route pour être raccordé au graphe
 detour_min_straight_m: 500  # ratio de détour non calculé sous cette distance directe (instable) ; gap_m reste fourni
