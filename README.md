@@ -1,6 +1,6 @@
 # RifAccess
 
-Accessibilité des douars ruraux de la province de Chefchaouen (région Tanger-Tétouan-Al Hoceïma), à partir du RGPH 2024 (HCP).
+Accessibilité des douars ruraux de la région Tanger-Tétouan-Al Hoceïma (8 provinces, 3 017 douars ; pilote initial : Chefchaouen), à partir du RGPH 2024 (HCP).
 
 ## Arborescence
 

@@ -1,6 +1,6 @@
 # README — Mission 1 : population, douars, limites administratives
 
-Zone : province de Chefchaouen (rural, hors nomades). Les chiffres de couverture et les contrôles sont dans `data/processed/qa_report.md` (généré par le script, donc toujours à jour).
+Zone : région Tanger-Tétouan-Al Hoceïma, 8 provinces (rural, hors nomades). Chefchaouen a servi de pilote ; `--province شفشاون` reproduit ce périmètre. Les chiffres de couverture et les contrôles sont dans `data/processed/qa_report.md` (généré par le script, donc toujours à jour).
 
 ## Contenu
 
@@ -39,8 +39,8 @@ Les deux options `--places` et `--repo-douars` sont facultatives. Sans elles, se
 
 ## Méthode
 
-1. Lecture des deux feuilles de données ; filtre sur la province `شفشاون`.
-2. Le code douar est stocké comme nombre dans le classeur : le zéro de tête est perdu pour certaines provinces. Il est **remis à 13 chiffres** (`zfill(13)`). Pour Chefchaouen, tous les codes ont déjà 13 chiffres.
+1. Lecture des deux feuilles de données ; toute la région par défaut, ou une province avec `--province` (nom arabe).
+2. Le code douar est stocké comme nombre dans le classeur : le zéro de tête est perdu pour certaines provinces. Il est **remis à 13 chiffres** (`zfill(13)`). C'est le cas des 559 douars d'Al Hoceïma (codes en `0…`).
 3. Jointure entre feuilles et avec les points **sur le code uniquement**, jamais sur le nom.
 4. Nom d'origine conservé (`source_name`), nom normalisé (`name_norm`) ajouté pour comparaison : diacritiques et tatweel retirés, formes d'alef, ya, ta marbuta unifiées.
 5. `X` du HCP = donnée supprimée : jamais converti en zéro (`profile_suppressed = True`).
@@ -69,7 +69,8 @@ Les deux options `--places` et `--repo-douars` sont facultatives. Sans elles, se
 
 ## Limites connues
 
-- Les points viennent d'appariements **automatiques** par nom dans la même commune. Le dépôt annonce lui-même un taux de correspondances dues au hasard de 1,7 % et 4,0 % pour les passes sur cartes ouvertes : ce taux est mesuré sur l'ensemble du Maroc, pas à Chefchaouen.
+- Les points viennent d'appariements **automatiques** par nom dans la même commune. Le dépôt annonce lui-même un taux de correspondances dues au hasard de 1,7 % et 4,0 % pour les passes sur cartes ouvertes : ce taux est mesuré sur l'ensemble du Maroc, pas dans la région.
+- `name_not_unique_in_province` et le contrôle des doublons sont calculés **par province** : deux communes homonymes de provinces différentes ne sont pas des doublons.
 - Un point de lieu (GeoNames/OSM) représente un village, pas forcément le centre de ses habitations. C'est plus incertain pour les douars `split` et `dispersed`.
 - Les distances de `hcp_declared_distances.csv` sont déclaratives ; leur méthode n'est pas documentée dans le classeur.
 - Le classeur ne couvre pas les centres urbains ni les nomades : la population totale n'est pas celle de toute la province.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-RifAccess - Mission 1 : construction de la base des douars (province de Chefchaouen).
+RifAccess - Mission 1 : construction de la base des douars (région Tanger-Tétouan-Al Hoceïma,
+ou une seule province avec --province).
 
 Entrées
   --xlsx          Classeur HCP "Population et ménages par douar, région TTA, RGPH 2024" (non modifié, dans data/raw/)
@@ -36,7 +37,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PROVINCE_AR = "شفشاون"  # Chefchaouen
 CRS_GEO = "EPSG:4326"
 CRS_METRIC = "EPSG:32630"  # UTM 30N : candidat du plan (§6.3), à valider selon l'emprise
 
@@ -55,8 +55,9 @@ DIST_COLS = [
 # Seuil d'ALERTE pour la revue (heuristique de l'équipe, pas une norme).
 FAR_FROM_FRACTION_KM = 10.0
 # Contrôle grossier d'emprise (hypothèse) : à remplacer par un test d'appartenance à la commune sous QGIS.
-BBOX_LAT = (34.5, 35.6)
-BBOX_LNG = (-5.7, -4.3)
+# Emprise des 146 communes TTA (01.topojson : lon -6.24/-3.80, lat 34.51/35.92) + ~0,1° de marge.
+BBOX_LAT = (34.4, 36.0)
+BBOX_LNG = (-6.4, -3.7)
 
 ATTRIBUTION = {
     "geonames": "GeoNames, CC BY 4.0",
@@ -109,7 +110,7 @@ def main() -> None:
     ap.add_argument("--places", type=Path, default=None)
     ap.add_argument("--repo-douars", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=Path("data/processed"))
-    ap.add_argument("--province", default=PROVINCE_AR, help="nom arabe de la province dans le classeur")
+    ap.add_argument("--province", default=None, help="nom arabe d'une province (ex. شفشاون) ; défaut : toute la région")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     qa: list[str] = []
@@ -119,9 +120,11 @@ def main() -> None:
     qa.append(f"- Classeur : `{args.xlsx.name}` (sha256 `{sha256(args.xlsx)[:16]}…`)")
     qa.append(f"- Lignes lues : feuille population {len(pop)}, feuille ménages {len(men)} (toutes provinces TTA)")
 
-    d = pop[pop["province_ar"].astype(str).str.contains(args.province)].copy()
-    m = men[men["province_ar"].astype(str).str.contains(args.province)].copy()
-    assert len(d) > 0, "Province introuvable : vérifier --province"
+    d, m = pop.copy(), men.copy()
+    if args.province:
+        d = d[d["province_ar"].astype(str).str.contains(args.province)].copy()
+        m = m[m["province_ar"].astype(str).str.contains(args.province)].copy()
+        assert len(d) > 0, "Province introuvable : vérifier --province"
 
     # Contrôles d'intégrité (le script échoue si l'un d'eux casse).
     assert d["code"].is_unique, "Codes douar non uniques"
@@ -148,8 +151,8 @@ def main() -> None:
     d["source_file"] = args.xlsx.name
 
     # Noms non uniques : on les compte, on ne s'en sert jamais comme clé.
-    d["name_not_unique_in_province"] = d.duplicated("name_ar", keep=False)
-    dup_triplet = d.duplicated(["commune_norm", "fraction_norm", "name_norm"], keep=False).sum()
+    d["name_not_unique_in_province"] = d.duplicated(["province_ar", "name_ar"], keep=False)
+    dup_triplet = d.duplicated(["province_ar", "commune_norm", "fraction_norm", "name_norm"], keep=False).sum()
 
     cols = [
         "code", "commune_code_7", "fraction_code_10", "province_ar", "cercle_ar", "commune_ar", "fraction_ar", "name_ar",
@@ -162,7 +165,7 @@ def main() -> None:
     out.to_csv(args.out / "douars.csv", index=False, encoding="utf-8-sig")  # BOM pour Excel
 
     qa += [
-        f"- **Douars {args.province}** : {len(out)} ; communes (code 7 chiffres) : {out.commune_code_7.nunique()} ; "
+        f"- **Douars {args.province or 'région TTA (toutes provinces)'}** : {len(out)} ; provinces : {out.province_ar.nunique()} ; communes (code 7 chiffres) : {out.commune_code_7.nunique()} ; "
         f"communes (noms) : {out.commune_ar.nunique()} ; fractions (code 10 chiffres) : {out.fraction_code_10.nunique()} ; "
         f"fractions (noms) : {out.groupby('commune_ar').fraction_ar.nunique().sum()}",
         f"- Population (somme) : {out.population.sum():,} ; ménages : {out.households.sum():,}".replace(",", " "),
@@ -170,8 +173,13 @@ def main() -> None:
         f"- Profil supprimé par le HCP ('X') : {int(out.profile_suppressed.sum())} douars (population/ménages restent fournis)",
         f"- Douars de moins de 30 habitants : {(out.population < 30).sum()}",
         f"- Lignes dont le nom de douar existe ailleurs dans la province : {int(out.name_not_unique_in_province.sum())} (jointure sur le code uniquement)",
-        f"- Triplets (commune, fraction, nom normalisé) en doublon : {int(dup_triplet)}",
+        f"- Triplets (province, commune, fraction, nom normalisé) en doublon : {int(dup_triplet)}",
+        "",
+        "## Douars par province",
+        "| Province | Douars | Communes | Population |\n|---|---|---|---|",
     ]
+    qa += [f"| {k} | {len(g)} | {g.commune_code_7.nunique()} | {int(g.population.sum()):,} |".replace(",", " ")
+           for k, g in out.groupby("province_ar")]
 
     # ------------------------------------------------------------------ 2. Distances déclarées HCP (référence)
     dist = m[["code"] + DIST_COLS].copy()
@@ -287,11 +295,12 @@ def main() -> None:
             "## Couverture par commune (douars avec point / total)",
         ]
         cov = (
-            mt.assign(has=mt.latitude.notna()).groupby("commune_ar").agg(avec_point=("has", "sum"), total=("has", "size"))
+            mt.assign(has=mt.latitude.notna(), province_ar=mt.douar_id.map(out.set_index("douar_id").province_ar))
+            .groupby(["province_ar", "commune_ar"]).agg(avec_point=("has", "sum"), total=("has", "size"))
             .assign(pct=lambda t: (100 * t.avec_point / t.total).round(0).astype(int)).sort_values("pct")
         )
-        qa.append("| Commune | Avec point | Total | % |\n|---|---|---|---|")
-        qa += [f"| {i} | {int(r.avec_point)} | {int(r.total)} | {r.pct} |" for i, r in cov.iterrows()]
+        qa.append("| Province | Commune | Avec point | Total | % |\n|---|---|---|---|---|")
+        qa += [f"| {i[0]} | {i[1]} | {int(r.avec_point)} | {int(r.total)} | {r.pct} |" for i, r in cov.iterrows()]
     else:
         qa.append("- Aucun fichier de points fourni : douar_matching.csv et douars.gpkg non générés.")
 

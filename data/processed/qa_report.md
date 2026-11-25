@@ -2,63 +2,177 @@
 
 - Classeur : `population_et_menages_par_douar__de_la_region_tta_selon_le_rgph_2024.xlsx` (sha256 `9602db7adcc69c3c…`)
 - Lignes lues : feuille population 3017, feuille ménages 3017 (toutes provinces TTA)
-- **Douars شفشاون** : 792 ; communes (code 7 chiffres) : 27 ; communes (noms) : 27 ; fractions (code 10 chiffres) : 147 ; fractions (noms) : 147
-- Population (somme) : 349 519 ; ménages : 74 345
-- Types : grouped 431, split 286, dispersed 75
-- Profil supprimé par le HCP ('X') : 164 douars (population/ménages restent fournis)
-- Douars de moins de 30 habitants : 10
-- Lignes dont le nom de douar existe ailleurs dans la province : 87 (jointure sur le code uniquement)
-- Triplets (commune, fraction, nom normalisé) en doublon : 0
-- Distances HCP déclarées disponibles : 628 douars (méthode du HCP non documentée dans le classeur)
-- Contrôle croisé (douars.csv du dépôt) : 792/792 codes retrouvés ; écarts ménages/population : 0
+- **Douars région TTA (toutes provinces)** : 3017 ; provinces : 8 ; communes (code 7 chiffres) : 129 ; communes (noms) : 129 ; fractions (code 10 chiffres) : 622 ; fractions (noms) : 622
+- Population (somme) : 1 382 463 ; ménages : 320 093
+- Types : grouped 1748, split 990, dispersed 279
+- Profil supprimé par le HCP ('X') : 587 douars (population/ménages restent fournis)
+- Douars de moins de 30 habitants : 55
+- Lignes dont le nom de douar existe ailleurs dans la province : 225 (jointure sur le code uniquement)
+- Triplets (province, commune, fraction, nom normalisé) en doublon : 0
+
+## Douars par province
+| Province | Douars | Communes | Population |
+|---|---|---|---|
+| الحسيمة | 559 | 31 | 232 362 |
+| العرائش | 439 | 17 | 233 041 |
+| المضيق - الفنيدق | 18 | 2 | 12 702 |
+| تطوان | 406 | 20 | 171 854 |
+| شفشاون | 792 | 27 | 349 519 |
+| طنجة - أصيلة | 149 | 9 | 89 346 |
+| فحص - انجرة | 145 | 7 | 95 675 |
+| وزان | 509 | 16 | 197 964 |
+- Distances HCP déclarées disponibles : 2430 douars (méthode du HCP non documentée dans le classeur)
+- Contrôle croisé (douars.csv du dépôt) : 3017/3017 codes retrouvés ; écarts ménages/population : 0
 - Fichier de points : `douar-places.json` (sha256 `7711c6af165c4289…`) ; 23474 points au niveau national
 
 ## Points candidats
-- Douars avec un point utilisable (GeoNames/OSM) : **603/792** (76 %) ; population concernée : 271 166/349 519 (78 %)
-- Points exclus car de licence non vérifiée (`other`) : 48
-- Douars sans aucun point : 141
-- Par source : osm 373, geonames 230
-- Par méthode : name 570, near 33
-- Par statut : probable 570, unmatched 189, approximate 33
+- Douars avec un point utilisable (GeoNames/OSM) : **2237/3017** (74 %) ; population concernée : 1 068 350/1 382 463 (77 %)
+- Points exclus car de licence non vérifiée (`other`) : 282
+- Douars sans aucun point : 498
+- Par source : osm 1132, geonames 1105
+- Par méthode : name 2020, near 217
+- Par statut : probable 2020, unmatched 780, approximate 217
 - Taux de correspondances dues au hasard annoncé par le dépôt (passes OSM/GeoNames) : 0.017 et 0.04 (à ne pas confondre avec une validation locale)
 
 ## Signaux de revue (à examiner sous QGIS, rien n'est supprimé automatiquement)
-- Hors emprise grossière (34.5, 35.6)/(-5.7, -4.3) : 0
-- Points partagés par plusieurs douars : 2
-- Éloignés de plus de 10 km de la médiane de leur fraction : 4
+- Hors emprise grossière (34.4, 36.0)/(-6.4, -3.7) : 0
+- Points partagés par plusieurs douars : 8
+- Éloignés de plus de 10 km de la médiane de leur fraction : 19
 
 ## Couverture par commune (douars avec point / total)
-| Commune | Avec point | Total | % |
-|---|---|---|---|
-| المنصورة | 12 | 27 | 44 |
-| تلمبوط | 15 | 30 | 50 |
-| بني رزين | 17 | 30 | 57 |
-| تنقوب | 24 | 41 | 59 |
-| بني احمد الشرقية | 10 | 16 | 62 |
-| الدردارة | 23 | 36 | 64 |
-| فيفي | 13 | 20 | 65 |
-| باب برد | 20 | 30 | 67 |
-| بني دركول | 21 | 31 | 68 |
-| ووزكان | 25 | 34 | 74 |
-| تاسيفت | 15 | 20 | 75 |
-| لغدير | 18 | 24 | 75 |
-| تزكان | 26 | 34 | 76 |
-| بني بوزرة | 32 | 40 | 80 |
-| واد ملحة | 21 | 26 | 81 |
-| بني فغلوم | 10 | 12 | 83 |
-| بني سلمان | 46 | 55 | 84 |
-| بني سميح | 36 | 43 | 84 |
-| تمروت | 24 | 28 | 86 |
-| بني احمد الغربية | 19 | 22 | 86 |
-| اونان | 21 | 24 | 88 |
-| بني منصور | 29 | 33 | 88 |
-| بني صالح | 16 | 18 | 89 |
-| امتار | 25 | 28 | 89 |
-| متيوة | 33 | 35 | 94 |
-| اسطيحة | 33 | 35 | 94 |
-| باب تازة | 19 | 20 | 95 |
+| Province | Commune | Avec point | Total | % |
+|---|---|---|---|---|
+| الحسيمة | اساكن | 10 | 32 | 31 |
+| وزان | زومي | 21 | 67 | 31 |
+| وزان | مقريصات | 14 | 39 | 36 |
+| تطوان | أولاد علي منصور | 5 | 13 | 38 |
+| تطوان | أزلا | 7 | 18 | 39 |
+| المضيق - الفنيدق | بليونش | 2 | 5 | 40 |
+| وزان | تروال | 12 | 29 | 41 |
+| الحسيمة | عبد الغاية السواحل | 15 | 34 | 44 |
+| شفشاون | المنصورة | 12 | 27 | 44 |
+| وزان | ونانة | 11 | 25 | 44 |
+| وزان | بني كلة | 24 | 52 | 46 |
+| وزان | مصمودة | 14 | 30 | 47 |
+| وزان | لمجاعرة | 15 | 31 | 48 |
+| شفشاون | تلمبوط | 15 | 30 | 50 |
+| الحسيمة | ازمورن | 4 | 8 | 50 |
+| الحسيمة | تاغزوت | 5 | 10 | 50 |
+| وزان | ازغيرة | 16 | 30 | 53 |
+| وزان | عين بيضاء | 19 | 36 | 53 |
+| طنجة - أصيلة | اقواس برييش | 6 | 11 | 55 |
+| شفشاون | بني رزين | 17 | 30 | 57 |
+| وزان | ابريكشة | 15 | 26 | 58 |
+| شفشاون | تنقوب | 24 | 41 | 59 |
+| الحسيمة | بني بونصار | 13 | 22 | 59 |
+| وزان | سيدي بوصبر | 12 | 20 | 60 |
+| الحسيمة | مولاي احمد الشريف | 11 | 18 | 61 |
+| الحسيمة | بني بوشيبت | 14 | 23 | 61 |
+| العرائش | أولاد اوشيح | 10 | 16 | 62 |
+| شفشاون | بني احمد الشرقية | 10 | 16 | 62 |
+| تطوان | الزينات | 9 | 14 | 64 |
+| شفشاون | الدردارة | 23 | 36 | 64 |
+| تطوان | زاوية سيدي قاسم | 35 | 55 | 64 |
+| العرائش | سوق الطلبة | 16 | 25 | 64 |
+| وزان | سيدي رضوان | 21 | 33 | 64 |
+| وزان | قلعة بوقرة | 16 | 25 | 64 |
+| شفشاون | فيفي | 13 | 20 | 65 |
+| شفشاون | باب برد | 20 | 30 | 67 |
+| تطوان | الحمراء | 10 | 15 | 67 |
+| الحسيمة | بني بوفراح | 17 | 25 | 68 |
+| شفشاون | بني دركول | 21 | 31 | 68 |
+| العرائش | العوامرة | 14 | 20 | 70 |
+| وزان | امزفرون | 12 | 17 | 71 |
+| الحسيمة | شقران | 10 | 14 | 71 |
+| الحسيمة | كتامة | 15 | 21 | 71 |
+| الحسيمة | زرقت | 14 | 19 | 74 |
+| فحص - انجرة | القصر المجاز | 17 | 23 | 74 |
+| شفشاون | ووزكان | 25 | 34 | 74 |
+| شفشاون | تاسيفت | 15 | 20 | 75 |
+| شفشاون | لغدير | 18 | 24 | 75 |
+| الحسيمة | تامساوت | 15 | 20 | 75 |
+| الحسيمة | اربعاء تاوريرت | 9 | 12 | 75 |
+| وزان | سيدي أحمد الشريف | 18 | 24 | 75 |
+| العرائش | السواكن | 15 | 20 | 75 |
+| الحسيمة | بني عبد الله | 9 | 12 | 75 |
+| تطوان | دار بني قريش | 3 | 4 | 75 |
+| تطوان | الزيتون | 13 | 17 | 76 |
+| شفشاون | تزكان | 26 | 34 | 76 |
+| تطوان | بني سعيد | 27 | 35 | 77 |
+| المضيق - الفنيدق | عليين | 10 | 13 | 77 |
+| الحسيمة | تيفروين | 7 | 9 | 78 |
+| تطوان | الواد | 22 | 28 | 79 |
+| العرائش | زعرورة | 15 | 19 | 79 |
+| شفشاون | بني بوزرة | 32 | 40 | 80 |
+| تطوان | الخروب | 8 | 10 | 80 |
+| الحسيمة | زاوية سيدي عبد القادر | 12 | 15 | 80 |
+| الحسيمة | النكور | 4 | 5 | 80 |
+| شفشاون | واد ملحة | 21 | 26 | 81 |
+| العرائش | زوادة | 21 | 26 | 81 |
+| طنجة - أصيلة | سيدي اليمني | 17 | 21 | 81 |
+| الحسيمة | بني ابشير | 18 | 22 | 82 |
+| الحسيمة | ارواضي | 18 | 22 | 82 |
+| شفشاون | بني فغلوم | 10 | 12 | 83 |
+| الحسيمة | بني عمارت | 15 | 18 | 83 |
+| العرائش | الساحل | 15 | 18 | 83 |
+| العرائش | بني كرفط | 19 | 23 | 83 |
+| العرائش | قصر بجير | 21 | 25 | 84 |
+| الحسيمة | بني اكميل | 31 | 37 | 84 |
+| شفشاون | بني سميح | 36 | 43 | 84 |
+| شفشاون | بني سلمان | 46 | 55 | 84 |
+| تطوان | بني يدر | 23 | 27 | 85 |
+| فحص - انجرة | تغرامت | 17 | 20 | 85 |
+| شفشاون | بني احمد الغربية | 19 | 22 | 86 |
+| تطوان | بني ليت | 6 | 7 | 86 |
+| الحسيمة | امرابطن | 12 | 14 | 86 |
+| العرائش | سوق القلة | 54 | 63 | 86 |
+| تطوان | السحتريين | 18 | 21 | 86 |
+| شفشاون | تمروت | 24 | 28 | 86 |
+| تطوان | جبل لحبيب | 12 | 14 | 86 |
+| الحسيمة | سيدي بوزينب | 14 | 16 | 88 |
+| وزان | اسجن | 22 | 25 | 88 |
+| شفشاون | اونان | 21 | 24 | 88 |
+| شفشاون | بني منصور | 29 | 33 | 88 |
+| طنجة - أصيلة | حد الغربية | 36 | 41 | 88 |
+| تطوان | بغاغزة | 22 | 25 | 88 |
+| العرائش | بني عروس | 24 | 27 | 89 |
+| العرائش | بوجديان | 25 | 28 | 89 |
+| شفشاون | بني صالح | 16 | 18 | 89 |
+| شفشاون | امتار | 25 | 28 | 89 |
+| تطوان | بني حرشن | 39 | 44 | 89 |
+| الحسيمة | أيت يوسف وعلي | 9 | 10 | 90 |
+| تطوان | الملاليين | 9 | 10 | 90 |
+| الحسيمة | بني جميل مكصولين | 26 | 29 | 90 |
+| تطوان | سوق القديم | 19 | 21 | 90 |
+| الحسيمة | سنادة | 28 | 31 | 90 |
+| فحص - انجرة | جوامعة | 20 | 22 | 91 |
+| الحسيمة | لوطا | 10 | 11 | 91 |
+| العرائش | ريصانة الشمالية | 21 | 23 | 91 |
+| الحسيمة | آيت قمرة | 10 | 11 | 91 |
+| العرائش | تازروت | 23 | 25 | 92 |
+| العرائش | تطفت | 23 | 25 | 92 |
+| الحسيمة | سيدي بوتميم | 14 | 15 | 93 |
+| العرائش | ريصانة الجنوبية | 14 | 15 | 93 |
+| الحسيمة | بني احمد اموكزان | 16 | 17 | 94 |
+| فحص - انجرة | ملوسة | 16 | 17 | 94 |
+| شفشاون | متيوة | 33 | 35 | 94 |
+| طنجة - أصيلة | سبت الزينات | 16 | 17 | 94 |
+| شفشاون | اسطيحة | 33 | 35 | 94 |
+| شفشاون | باب تازة | 19 | 20 | 95 |
+| فحص - انجرة | أنجرة | 35 | 37 | 95 |
+| طنجة - أصيلة | المنزلة | 18 | 19 | 95 |
+| العرائش | عياشة | 39 | 41 | 95 |
+| تطوان | صدينة | 13 | 13 | 100 |
+| تطوان | عين لحصن | 15 | 15 | 100 |
+| فحص - انجرة | القصر الصغير | 18 | 18 | 100 |
+| فحص - انجرة | البحراويين | 8 | 8 | 100 |
+| طنجة - أصيلة | العوامة | 9 | 9 | 100 |
+| طنجة - أصيلة | الساحل الشمالي | 13 | 13 | 100 |
+| طنجة - أصيلة | حجر النحل | 8 | 8 | 100 |
+| الحسيمة | بني حذيفة | 7 | 7 | 100 |
+| طنجة - أصيلة | دار الشاوي | 10 | 10 | 100 |
 
 ## Test d'appartenance point → commune
-- Limites communales : 27/27 communes de la zone d'étude (source OSM, ODbL, coordonnées quantifiées à ~1 m)
-- Points dans la commune HCP déclarée : **603/603** (100.0 %)
+- Limites communales : 129/129 communes de la zone d'étude (source OSM, ODbL, coordonnées quantifiées à ~1 m)
+- Points dans la commune HCP déclarée : **2237/2237** (100.0 %)
 - Points hors de la commune déclarée : **0** (population des douars concernés : 0)
