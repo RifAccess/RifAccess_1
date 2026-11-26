@@ -45,7 +45,7 @@ real:
   # douars_source: csv -> fichier unique avec les colonnes de column_map
   douars_csv: data/raw/confidential/douars_coordinates.csv
   roads: data/raw/osm/roads.gpkg
-  facilities: data/raw/osm/facilities.gpkg
+  facilities: data/raw/services/facilities.gpkg   # listes officielles (Chefchaouen) + OSM ailleurs : ingestion/services/merge_official.py
   # nom de colonne dans le fichier réel -> nom attendu par le pipeline
   column_map:
     douar_id: douar_id

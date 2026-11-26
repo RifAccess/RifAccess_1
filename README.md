@@ -17,6 +17,7 @@ RifAccess/
 ├── rifaccess/                   Pipeline d'accessibilité (paquet Python)
 ├── ingestion/hcp/profile_hcp.py Profilage local du classeur HCP
 ├── ingestion/osm/extract_osm.py Extraction OSM routes / écoles / santé
+├── ingestion/services/merge_official.py Listes officielles (Chefchaouen) + OSM ailleurs
 ├── tests/                       Tests du pipeline (pytest)
 ├── config.yaml                  Paramètres du pipeline
 ├── docs/                        Documentation détaillée par mission
@@ -68,7 +69,7 @@ Le paquet `rifaccess/` enchaîne Raw → Staging → Core → Analytics : distan
 
 ```bash
 python -m rifaccess.pipeline     # mode synthetic par défaut
-pytest -q                        # 16 tests (le test PostGIS est sauté si la base ne tourne pas)
+pytest -q                        # 18 tests (le test PostGIS est sauté si la base ne tourne pas)
 ```
 
 > ⚠️ En mode `synthetic`, les données sont tirées au hasard et chaque sortie est étiquetée `SYNTHETIQUE`. Aucun chiffre produit ainsi n'est un résultat de terrain.
@@ -105,6 +106,19 @@ python ingestion/osm/extract_osm.py data/raw/osm/<fichier>.osm.pbf     # ~1 min
 ```
 
 Écrit `data/raw/osm/roads.gpkg`, `facilities.gpkg` et `osm_extract_metadata.json` (fichier source, MD5, date, règles, comptages), non versionnés. Emprise : `communes.gpkg` + 5 km (`--buffer-m`) ; les routes qui touchent l'emprise sont gardées entières. Écoles : `amenity=school|college` ; santé : `amenity=hospital|clinic|doctors` ou `healthcare=hospital|clinic|centre|doctor` (choix de l'équipe, à valider). Tags d'origine conservés ; `validation_status = unverified` : présence dans OSM ≠ établissement ouvert. Attribution obligatoire : © OpenStreetMap contributors, ODbL.
+
+## Établissements officiels (Mission 2)
+
+Les listes officielles d'écoles et de santé (data.gov.ma, ODbL) viennent du dépôt d'équipe `RifAccess/RifAccess` et ne couvrent que Chefchaouen. Copie locale, puis fusion :
+
+```bash
+git remote add org https://github.com/RifAccess/RifAccess.git && git fetch org
+git show org/main:data/processed/schools_official.csv > data/raw/official_services/schools_official.csv
+git show org/main:data/processed/health_official.csv  > data/raw/official_services/health_official.csv
+python ingestion/services/merge_official.py      # -> data/raw/services/facilities.gpkg (+ .json)
+```
+
+Dans la province couverte (toutes ses communes, urbaines comprises), les établissements OSM sont remplacés par les listes officielles ; ailleurs, OSM est gardé. Colonnes `source` (`official` / `osm`) et `geoloc_status` (`confirme`, `probable`, `approximatif` = position du lieu OSM du douar cité, `osm_unverified`). Les établissements officiels « non trouvé » ne sont pas placés (comptés dans le `.json`). Limite : deux niveaux de données coexistent ; les douars voisins de Chefchaouen peuvent avoir pour établissement le plus proche un établissement officiel alors que ceux de leur propre province viennent d'OSM.
 
 ## Profilage du classeur HCP (local)
 
