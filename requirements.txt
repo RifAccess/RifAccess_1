@@ -12,3 +12,5 @@ pytest>=8.0
 sqlalchemy>=2.0
 psycopg[binary]>=3.1
 geoalchemy2>=0.14
+fastapi>=0.110
+uvicorn[standard]>=0.29
