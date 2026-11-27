@@ -18,6 +18,7 @@ RifAccess/
 ├── ingestion/hcp/profile_hcp.py Profilage local du classeur HCP
 ├── ingestion/osm/extract_osm.py Extraction OSM routes / écoles / santé
 ├── ingestion/services/merge_official.py Listes officielles (Chefchaouen) + OSM ailleurs
+├── app/                         Application : API FastAPI (api/) + interface MapLibre (web/)
 ├── tests/                       Tests du pipeline (pytest)
 ├── config.yaml                  Paramètres du pipeline
 ├── docs/                        Documentation détaillée par mission
@@ -69,7 +70,7 @@ Le paquet `rifaccess/` enchaîne Raw → Staging → Core → Analytics : distan
 
 ```bash
 python -m rifaccess.pipeline     # mode synthetic par défaut
-pytest -q                        # 18 tests (le test PostGIS est sauté si la base ne tourne pas)
+pytest -q                        # 21 tests (le test PostGIS est sauté si la base ne tourne pas)
 ```
 
 > ⚠️ En mode `synthetic`, les données sont tirées au hasard et chaque sortie est étiquetée `SYNTHETIQUE`. Aucun chiffre produit ainsi n'est un résultat de terrain.
@@ -119,6 +120,19 @@ python ingestion/services/merge_official.py      # -> data/raw/services/faciliti
 ```
 
 Dans la province couverte (toutes ses communes, urbaines comprises), les établissements OSM sont remplacés par les listes officielles ; ailleurs, OSM est gardé. Colonnes `source` (`official` / `osm`) et `geoloc_status` (`confirme`, `probable`, `approximatif` = position du lieu OSM du douar cité, `osm_unverified`). Les établissements officiels « non trouvé » ne sont pas placés (comptés dans le `.json`). Limite : deux niveaux de données coexistent ; les douars voisins de Chefchaouen peuvent avoir pour établissement le plus proche un établissement officiel alors que ceux de leur propre province viennent d'OSM.
+
+## Application RifAccess (carte et aide à la décision)
+
+```bash
+python -m rifaccess.pipeline --config <config en mode real>       # produit data/core et data/analytics
+uvicorn app.api.main:app --host 127.0.0.1 --port 8000              # http://127.0.0.1:8000
+```
+
+API FastAPI (`app/api/`) + interface MapLibre GL JS sans étape de build (`app/web/`). Pages : **Carte** (territoire Région → Province → Commune → Douar, couches écoles / santé / douars / routes / limites, fiche douar avec distances déclarées HCP et calculées, itinéraire réseau, comparaison), **Vue régionale** (indicateurs par commune), **Accessibilité** (seuil, vol d'oiseau ou réseau, liste des douars les moins bien desservis), **Résilience** (fermeture simulée d'un tronçon, recalcul réel des distances, itinéraire alternatif), **Données** (qualité, anomalies, sources). **Simulation** et **Optimisation** : écrans présents, marqués « Non disponible » (aucun chiffre de démonstration).
+
+- Toutes les valeurs viennent des sorties du pipeline ; le moteur de résilience (`rifaccess/resilience.py`) reproduit exactement les distances réseau du pipeline (écart 0 m vérifié sur la région) et se construit au démarrage (~20 s).
+- Le RAI Proxy reste un indicateur territorial (non officiel) ; il n'y a pas de score par douar.
+- Fonds de carte Esri (gris foncé / clair, imagerie, relief) ; serveur local (`127.0.0.1`).
 
 ## Profilage du classeur HCP (local)
 

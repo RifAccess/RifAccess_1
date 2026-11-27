@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RifAccess</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#carte" aria-label="RifAccess, accueil">
+      <svg viewBox="0 0 40 28" class="logo" aria-hidden="true"><path d="M2 26 L14 8 L21 17 L27 10 L38 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="14" cy="8" r="2.2" fill="currentColor"/><circle cx="27" cy="10" r="2.2" fill="currentColor"/><path d="M14 8 L27 10" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/></svg>
+      <span><b>Rif<em>Access</em></b><small>Intelligence géospatiale rurale</small></span>
+    </a>
+    <nav class="nav" aria-label="Pages">
+      <a data-page="carte" href="#carte"><i data-lucide="map"></i>Carte</a>
+      <a data-page="regionale" href="#regionale"><i data-lucide="layout-dashboard"></i>Vue régionale</a>
+      <a data-page="accessibilite" href="#accessibilite"><i data-lucide="route"></i>Accessibilité</a>
+      <a data-page="simulation" href="#simulation"><i data-lucide="git-branch-plus"></i>Simulation</a>
+      <a data-page="optimisation" href="#optimisation"><i data-lucide="target"></i>Optimisation</a>
+      <a data-page="resilience" href="#resilience"><i data-lucide="shield-alert"></i>Résilience</a>
+      <a data-page="donnees" href="#donnees"><i data-lucide="database"></i>Données</a>
+    </nav>
+    <div class="top-tools">
+      <div class="search" role="search">
+        <i data-lucide="search"></i>
+        <input id="globalSearch" type="search" placeholder="Rechercher un douar (arabe, latin, code)…" autocomplete="off" aria-label="Rechercher un douar">
+        <div id="searchResults" class="search-results" hidden></div>
+      </div>
+      <span id="dataBadge" class="chip" title="Origine des données affichées">…</span>
+      <button id="themeBtn" class="icon-btn" title="Changer de thème" aria-label="Changer de thème"><i data-lucide="sun-moon"></i></button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside id="left" class="panel left" aria-label="Filtres et couches">
+      <button class="collapse" data-target="left" title="Replier le panneau" aria-label="Replier le panneau gauche"><i data-lucide="panel-left-close"></i></button>
+      <div id="leftContent" class="panel-body"></div>
+    </aside>
+
+    <main id="mapwrap">
+      <div id="map" aria-label="Carte interactive"></div>
+      <nav id="crumbs" class="crumbs" aria-label="Fil d'Ariane"></nav>
+      <div class="basemaps" role="group" aria-label="Fond de carte">
+        <button data-base="standard" class="on">Standard</button><button data-base="satellite">Satellite</button><button data-base="relief">Relief</button>
+      </div>
+      <div id="legend" class="legend"></div>
+      <div class="provisional" title="Points des douars : candidats Mission 1 non validés ; services : listes officielles (Chefchaouen) et OpenStreetMap ailleurs ; mode route.">
+        <i data-lucide="triangle-alert"></i> Résultats provisoires
+      </div>
+      <div id="toast" class="toast" hidden></div>
+      <section id="dataPage" class="data-page" hidden></section>
+    </main>
+
+    <aside id="right" class="panel right" aria-label="Informations contextuelles">
+      <button class="collapse" data-target="right" title="Replier le panneau" aria-label="Replier le panneau droit"><i data-lucide="panel-right-close"></i></button>
+      <div id="rightContent" class="panel-body"></div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
