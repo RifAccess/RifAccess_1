@@ -56,6 +56,31 @@ class Store:
                .merge(com[["commune_code_7", "name_osm_latin"]].rename(columns={"name_osm_latin": "commune_latin"}),
                       on="commune_code_7", how="left") \
                .merge(declared, on="douar_id", how="left")
+        # Synthetic/CSV inputs do not carry Mission 1 metadata. Keep unknown
+        # attributes empty rather than inventing administrative or census data.
+        synthetic = self.meta["data_mode"] == "SYNTHETIQUE"
+        defaults = {"commune_ar": None, "fraction_ar": None, "douar_type": None,
+                    "households": None, "profile_suppressed": None,
+                    "match_status": "synthetic" if synthetic else "unmatched",
+                    "source_gps": "synthetic" if synthetic else None,
+                    "qa_outside_rough_bbox": None, "qa_shared_point": None,
+                    "qa_far_from_fraction": None, "qa_point_in_declared_commune": None}
+        for col, default in defaults.items():
+            if col not in dd:
+                dd[col] = default
+        if synthetic:
+            # Demo IDs have no HCP administrative prefix. Locate the generated
+            # points in actual boundaries so regional charts and filters work.
+            # This describes the fictitious points, not real census douars.
+            adm = gpd.sjoin(dd.to_crs(com.crs)[["geometry"]],
+                            com[["commune_code_7", "commune_ar", "name_osm_latin", "province", "geometry"]],
+                            how="left", predicate="within")
+            adm = adm[~adm.index.duplicated()]
+            for target, source in {"commune_code_7": "commune_code_7", "commune_ar": "commune_ar",
+                                   "commune_latin": "name_osm_latin", "province": "province"}.items():
+                dd[target] = adm[source].reindex(dd.index)
+        for col in ("commune_code_7", "province", "cercle_ar", "commune_latin", "commune_ar", "fraction_ar", "douar_type"):
+            dd[col] = dd[col].astype(object).where(dd[col].notna(), None)
         fa = pd.read_csv(ana / "fact_accessibility.csv", dtype={"douar_key": str})
         for s in ("school", "health"):
             x = fa[fa.service_type == s].set_index("douar_key")
@@ -63,7 +88,8 @@ class Store:
             dd[f"{s}_dir_m"] = dd["douar_key"].map(x["straight_distance_m"])
             dd[f"{s}_detour"] = dd["douar_key"].map(x["detour_ratio"])
             dd[f"{s}_fac"] = dd["douar_key"].map(x["nearest_facility_network"])
-            dd[f"{s}_status"] = dd["douar_key"].map(x["network_status"])
+            status = dd["douar_key"].map(x["network_status"])
+            dd[f"{s}_status"] = status.astype(object).where(status.notna(), None)
         road = pd.read_csv(ana / "fact_distance_to_road.csv", dtype={"douar_key": str}).set_index("douar_key")
         dd["road_m"] = dd["douar_key"].map(road["distance_to_road_m"])
         self.douars_work = dd
@@ -82,6 +108,10 @@ class Store:
         self.region = allc.geometry.union_all()
 
         fac = gpd.read_file(core / "dim_facility.gpkg")
+        for col, default in {"category": None, "source": "synthetic" if synthetic else "unknown",
+                             "geoloc_status": "synthetic" if synthetic else "unknown"}.items():
+            if col not in fac:
+                fac[col] = default
         adm = gpd.sjoin(fac.to_crs("EPSG:4326")[["geometry"]], allc[["name", "province", "geometry"]], how="left", predicate="within")
         adm = adm[~adm.index.duplicated()]
         fac["commune"], fac["province"] = adm["name"].values, adm["province"].values
@@ -92,6 +122,11 @@ class Store:
         self.facilities = fac.to_crs("EPSG:4326")
 
         roads = gpd.read_file(core / "dim_road.gpkg")
+        for col in ("name", "ref", "surface", "tracktype", "access"):
+            if col not in roads:
+                roads[col] = None
+        if "road_segment_id" not in roads:
+            roads["road_segment_id"] = roads.index.astype(str)
         roads["length_m"] = roads.length
         self.roads_work = roads
         self.roads = roads.to_crs("EPSG:4326")
