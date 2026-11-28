@@ -28,7 +28,8 @@ const SUB = {
 };
 const ROAD_GROUPS = { major: ["trunk", "primary"], secondary: ["secondary"], tertiary: ["tertiary"], local: ["unclassified", "residential", "service", "track"] };
 const RAMP = ["#1a9850", "#91cf60", "#fee08b", "#fc8d59", "#d73027"];
-const SEQ_BLUE = ["#dbeafe", "#93c5fd", "#3b82f6", "#1d4ed8", "#1e3a8a"];
+const SEQ_BLUE = ["#e4ebff", "#adbeff", "#728fff", "#4261db", "#233e9e"];
+const SEQ_POPULATION = ["#edf0f6", "#cbd4e3", "#a0b1ca", "#7188aa", "#405b81"];
 const INDICATORS = {
   s: { label: "Distance réseau — école", stops: [2, 5, 10, 20], unit: "km" }, h: { label: "Distance réseau — santé", stops: [2, 5, 10, 20], unit: "km" },
   sd: { label: "Distance à vol d'oiseau — école", stops: [2, 5, 10, 20], unit: "km" }, hd: { label: "Distance à vol d'oiseau — santé", stops: [2, 5, 10, 20], unit: "km" },
@@ -41,13 +42,13 @@ const REGION_IND = {
             def: "Distance réseau médiane vers l'établissement de santé le plus proche (listes officielles à Chefchaouen, OSM ailleurs).", worst: "desc" },
   road: { label: "Proximité du réseau routier", prop: "road_med_km", stops: [0.1, 0.25, 0.5, 1], unit: "km", ramp: RAMP, douar: "r",
           def: "Distance médiane du point du douar à la route éligible la plus proche (pistes comprises).", worst: "desc" },
-  population: { label: "Population des douars", prop: "population", stops: [5000, 10000, 15000, 25000], unit: "hab.", ramp: SEQ_BLUE,
+  population: { label: "Population des douars", prop: "population", stops: [5000, 10000, 15000, 25000], unit: "hab.", ramp: SEQ_POPULATION,
                 def: "Population RGPH 2024 des douars de la commune (rurale, hors centres urbains).", worst: "desc" },
-  coverage: { label: "Couverture des données", prop: "coverage_pct", stops: [40, 60, 80, 95], unit: "%", ramp: [...RAMP].reverse(),
+  coverage: { label: "Couverture des données", prop: "coverage_pct", stops: [40, 60, 80, 95], unit: "%", ramp: SEQ_BLUE,
               def: "Part de la population des douars dont le point est localisé (points candidats, non validés).", worst: "asc" },
 };
 const state = {
-  page: "regionale", province: null, commune: null, selected: null, basemap: "satellite", pitched: false,
+  page: "regionale", province: null, commune: null, selected: null, basemap: "standard", pitched: false,
   popMin: 0, maxKm: null, indicator: "s", regionInd: "school", openSub: null,
   layers: { edu: true, health: true, douars: true, roads: true, access: false, terrain: true, limits: true,
             sub: { edu: Object.fromEntries(Object.keys(SUB.edu).map((k) => [k, true])), health: Object.fromEntries(Object.keys(SUB.health).map((k) => [k, true])),
@@ -74,9 +75,9 @@ const map = new maplibregl.Map({
     "lab-light": { type: "raster", tiles: [`${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16 },
     dem: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, encoding: "terrarium", maxzoom: 13,
            attribution: "Relief : AWS Terrain Tiles (SRTM, Copernicus…)" } },
-    layers: [{ id: "bg-sat", type: "raster", source: "sat", paint: { "raster-saturation": 0.08, "raster-contrast": 0.06 } },
+    layers: [{ id: "bg-sat", type: "raster", source: "sat", layout: { visibility: "none" }, paint: { "raster-saturation": 0.08, "raster-contrast": 0.06 } },
              { id: "bg-std-dark", type: "raster", source: "std-dark", layout: { visibility: "none" } },
-             { id: "bg-std-light", type: "raster", source: "std-light", layout: { visibility: "none" } },
+             { id: "bg-std-light", type: "raster", source: "std-light" },
              { id: "bg-relief", type: "raster", source: "relief", layout: { visibility: "none" } },
              { id: "hillshade", type: "hillshade", source: "dem", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#0b1320", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#1e293b" } }] },
 });
@@ -101,7 +102,7 @@ function setBase(b) {
 // icônes des équipements dessinées une fois (canvas) : contour blanc pour rester lisibles sur l'imagerie
 function makeIcon(kind) {
   const s = 64, c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d");
-  const fill = kind === "school" ? "#38A5FF" : "#F05252";
+  const fill = kind === "school" ? "#193bcb" : "#c44252";
   g.beginPath(); g.arc(32, 32, kind === "disp" ? 22 : 26, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.lineWidth = 5; g.strokeStyle = "#fff"; g.stroke();
   g.fillStyle = "#fff"; g.strokeStyle = "#fff";
   if (kind === "school") {   // toque de diplômé
@@ -118,6 +119,12 @@ const stepColor = (prop, stops, ramp = RAMP) => ["case", ["==", ["get", prop], n
 
 function addLayers() {
   for (const k of ["school", "hosp", "centre", "disp"]) map.addImage(`ic-${k}`, makeIcon(k), { pixelRatio: 2 });
+  const hatch = new Uint8Array(8 * 8 * 4);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const line = (x + y) % 8 < 2, i = (y * 8 + x) * 4;
+    hatch.set(line ? [157, 172, 194, 180] : [238, 241, 246, 220], i);
+  }
+  map.addImage("missing-data", { width: 8, height: 8, data: hatch });
   const src = (id, data, extra = {}) => map.addSource(id, { type: "geojson", data, ...extra });
   src("mask", DATA.region.mask); src("region", DATA.region.outline); src("provinces", DATA.provinces);
   src("province-pts", { type: "FeatureCollection", features: DATA.provinces.features.map((f) => ({ type: "Feature", properties: { province: f.properties.province }, geometry: { type: "Point", coordinates: [f.properties.lx, f.properties.ly] } })) });
@@ -129,11 +136,12 @@ function addLayers() {
   const L = (def, before) => map.addLayer(def, before);
 
   L({ id: "communes-fill", type: "fill", source: "communes", layout: { visibility: "none" }, paint: { "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.92, 0.78] } });
+  L({ id: "communes-missing", type: "fill", source: "communes", layout: { visibility: "none" }, paint: { "fill-pattern": "missing-data" } });
   L({ id: "mask", type: "fill", source: "mask", paint: { "fill-color": "rgba(7,17,31,0.55)" } });
   L({ id: "communes-line", type: "line", source: "communes", minzoom: 8.6, paint: { "line-color": "#e2e8f0", "line-opacity": 0.35, "line-width": 0.6 } });
   L({ id: "provinces-line", type: "line", source: "provinces", paint: { "line-color": "#e2e8f0", "line-opacity": 0.7, "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.9, 11, 1.6] } });
   L({ id: "region-line", type: "line", source: "region", paint: { "line-color": "#f8fafc", "line-width": 2.2, "line-opacity": 0.95 } });
-  L({ id: "communes-sel", type: "line", source: "communes", filter: ["==", ["get", "code"], ""], paint: { "line-color": "#00DCC3", "line-width": 2.4 } });
+  L({ id: "communes-sel", type: "line", source: "communes", filter: ["==", ["get", "code"], ""], paint: { "line-color": "#193bcb", "line-width": 2.8 } });
   // réseau routier : hiérarchie et apparition progressive selon le zoom
   const rl = (id, hw, color, w0, w1, minzoom, extra = {}) => L({ id, type: "line", source: "roads", minzoom,
     filter: ["all", ["get", "el"], ["in", ["get", "hw"], ["literal", hw]]], layout: { "line-join": "round", "line-cap": "round" },
@@ -147,7 +155,7 @@ function addLayers() {
   L({ id: "roads-hit", type: "line", source: "roads", minzoom: 11, filter: ["get", "el"], paint: { "line-color": "#000", "line-opacity": 0, "line-width": 12 } });
   L({ id: "sel-road", type: "line", source: "roads", filter: ["==", ["get", "i"], -1], paint: { "line-color": "#A78BFA", "line-width": 6 } });
   L({ id: "res-route-before", type: "line", source: "res-route", filter: ["==", ["get", "kind"], "before"], paint: { "line-color": "#f8fafc", "line-width": 3.5, "line-opacity": 0.85 } });
-  L({ id: "res-route-after", type: "line", source: "res-route", filter: ["==", ["get", "kind"], "after"], paint: { "line-color": "#00DCC3", "line-width": 4, "line-dasharray": [2, 1.2] } });
+  L({ id: "res-route-after", type: "line", source: "res-route", filter: ["==", ["get", "kind"], "after"], paint: { "line-color": "#193bcb", "line-width": 4, "line-dasharray": [2, 1.2] } });
   L({ id: "res-closed", type: "line", source: "res-closed", paint: { "line-color": "#ef4444", "line-width": 7 } });
   L({ id: "path", type: "line", source: "path", paint: { "line-color": ["get", "color"], "line-width": 4, "line-dasharray": [1.6, 1] } });
   // noms de lieux Esri à partir de l'échelle provinciale ; à l'échelle régionale, seuls les noms de provinces (pas de doublons)
@@ -156,16 +164,17 @@ function addLayers() {
     "text-size": 12, "text-letter-spacing": 0.12, "text-max-width": 8 }, paint: { "text-color": "#f8fafc", "text-halo-color": "rgba(7,17,31,.85)", "text-halo-width": 1.6 } });
   L({ id: "douars", type: "circle", source: "douars", minzoom: 8.4, paint: {
     "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, ["interpolate", ["linear"], ["get", "pop"], 0, 1.8, 3000, 4], 13, ["interpolate", ["linear"], ["get", "pop"], 0, 4.5, 3000, 12]],
-    "circle-color": "#F5B942", "circle-stroke-color": "#1b1203", "circle-stroke-width": 0.8 } });
+    "circle-color": "#ffffff", "circle-stroke-color": "#193bcb", "circle-stroke-width": 1.8 } });
   L({ id: "res-aff", type: "circle", source: "res-aff", paint: { "circle-radius": 6.5, "circle-color": ["case", ["get", "lost"], "#ef4444", "#f97316"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.4 } });
-  for (const [sid, color] of [["edu", "#38A5FF"], ["hea", "#F05252"]]) {
+  for (const [sid, color] of [["edu", "#193bcb"], ["hea", "#c44252"]]) {
     L({ id: `${sid}-cl`, type: "circle", source: sid, filter: ["has", "point_count"], paint: { "circle-color": color, "circle-opacity": 0.88, "circle-stroke-color": "#fff", "circle-stroke-width": 2,
       "circle-radius": ["step", ["get", "point_count"], 13, 15, 16, 60, 20, 200, 24] } });
     L({ id: `${sid}-cn`, type: "symbol", source: sid, filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Open Sans Semibold"], "text-size": 11.5, "text-allow-overlap": true }, paint: { "text-color": "#fff" } });
     L({ id: `${sid}-pt`, type: "symbol", source: sid, filter: ["!", ["has", "point_count"]], layout: { "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.7, 14, 1.05],
       "icon-image": sid === "edu" ? "ic-school" : ["match", ["get", "g"], "hopital", "ic-hosp", "dispensaire", "ic-disp", "ic-centre"] } });
   }
-  L({ id: "sel", type: "circle", source: "sel", paint: { "circle-radius": 15, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#00DCC3", "circle-stroke-width": 3 } });
+  L({ id: "sel-halo", type: "circle", source: "sel", paint: { "circle-radius": 15, "circle-color": "#ffffff" } });
+  L({ id: "sel", type: "circle", source: "sel", paint: { "circle-radius": 10, "circle-color": "#d9ff50", "circle-stroke-color": "#193bcb", "circle-stroke-width": 3 } });
   bindMapEvents(); setBase(state.basemap); applyLayers();
 }
 function facilities(t) {
@@ -193,7 +202,12 @@ function applyLayers() {
   map.setFilter("communes-sel", ["==", ["get", "code"], state.commune || ""]);
   // choroplèthe (vue régionale seulement)
   vis("communes-fill", P === "regionale");
-  if (P === "regionale") { const c = REGION_IND[state.regionInd]; map.setPaintProperty("communes-fill", "fill-color", stepColor(c.prop, c.stops, c.ramp)); }
+  vis("communes-missing", P === "regionale");
+  if (P === "regionale") {
+    const c = REGION_IND[state.regionInd];
+    map.setPaintProperty("communes-fill", "fill-color", stepColor(c.prop, c.stops, c.ramp));
+    map.setFilter("communes-missing", ["==", ["get", c.prop], null]);
+  }
   // routes : grises en résilience (réseau non concerné), hiérarchisées ailleurs
   const showRoads = (L.roads || P === "resilience") && P !== "regionale";
   const grey = P === "resilience";
@@ -216,7 +230,7 @@ function applyLayers() {
   // douars : progressifs sur la carte, analytiques ailleurs
   const showD = (P === "carte" && L.douars) || P === "accessibilite";
   vis("douars", showD);
-  map.setLayerZoomRange("douars", P === "carte" ? 8.4 : 0, 24);
+  map.setLayerZoomRange("douars", P === "carte" && DATA.douars.features.length > 500 ? 8.4 : 0, 24);
   if (P === "accessibilite") {
     const ind = accessInd(), c = INDICATORS[ind];
     map.setFilter("douars", douarFilter(false));
@@ -225,8 +239,8 @@ function applyLayers() {
     map.setPaintProperty("douars", "circle-stroke-color", ["case", ["==", ["get", ind], null], "#ffffff", "#1b1203"]);
   } else {
     map.setFilter("douars", douarFilter());
-    map.setPaintProperty("douars", "circle-color", L.access ? stepColor(state.indicator, INDICATORS[state.indicator].stops) : "#F5B942");
-    map.setPaintProperty("douars", "circle-opacity", 1); map.setPaintProperty("douars", "circle-stroke-color", "#1b1203");
+    map.setPaintProperty("douars", "circle-color", L.access ? stepColor(state.indicator, INDICATORS[state.indicator].stops) : "#ffffff");
+    map.setPaintProperty("douars", "circle-opacity", 1); map.setPaintProperty("douars", "circle-stroke-color", "#193bcb");
   }
   updateSurface(); renderLegend();
 }
@@ -317,6 +331,7 @@ async function selectDouar(key, fly = true) {
     progress(true);
     const d = await api(`/douars/${encodeURIComponent(key)}`);
     state.selected = { type: "douar", id: key, data: d, tab: "acces" };
+    map.setPaintProperty("sel", "circle-color", "#d9ff50");
     map.getSource("sel").setData(d.located ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [d.lon, d.lat] } }] } : EMPTY);
     map.getSource("path").setData(EMPTY); map.setFilter("sel-road", ["==", ["get", "i"], -1]);
     if (state.page !== "carte" && state.page !== "accessibilite") location.hash = "#carte";
@@ -326,6 +341,7 @@ async function selectDouar(key, fly = true) {
   } catch (e) { toast(e.message, true); } finally { progress(false); }
 }
 function selectFacility(p, coords) {
+  map.setPaintProperty("sel", "circle-color", "#ffffff");
   const served = DATA.douars.features.filter((f) => f.properties[p.t === "school" ? "sf" : "hf"] === p.id);
   state.selected = { type: "facility", id: p.id, data: { ...p, coords, served: served.length, servedPop: served.reduce((a, f) => a + f.properties.pop, 0) } };
   map.getSource("sel").setData({ type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: coords } }] });
@@ -374,7 +390,7 @@ function renderToolbar() {
           <p class="meta" style="margin:8px 0 0">L'indicateur se choisit dans la couche « Accessibilité ».</p></div></div>
       <button class="btn ghost" id="resetBtn" title="Réinitialiser les filtres"><i data-lucide="rotate-ccw"></i>Réinitialiser</button>`;
   } else if (P === "regionale") {
-    h = `<div class="tb-title"><i data-lucide="layout-dashboard"></i>Tableau de bord régional</div><span class="meta">RGPH 2024 · ${DATA.meta.region.n_provinces} provinces</span><div class="grow"></div>
+    h = `<div class="tb-title"><i data-lucide="layout-dashboard"></i>Vue d'ensemble</div><span class="meta">${DATA.meta.run.data_mode === "SYNTHETIQUE" ? "Démonstration" : "RGPH 2024"} · ${DATA.meta.region.n_provinces} provinces</span><div class="grow"></div>
       <span class="field">Indicateur</span><div class="seg" id="regInd">${Object.entries(REGION_IND).map(([k, v]) => `<button data-v="${k}" class="${k === state.regionInd ? "on" : ""}">${v.label.replace("Accessibilité à l'", "").replace("Accessibilité à la ", "").replace("Proximité du réseau routier", "Route").replace("Population des douars", "Population").replace("Couverture des données", "Couverture").replace(/^./, (c) => c.toUpperCase())}</button>`).join("")}</div>
       <span class="sep"></span>${territorySelects(false)}`;
   } else if (P === "accessibilite") {
@@ -428,6 +444,10 @@ function renderLayers() {
   const el = $("#layers"), L = state.layers;
   el.hidden = state.page !== "carte";
   if (el.hidden) return;
+  if (!el.dataset.initialized) {
+    el.classList.toggle("collapsed", window.matchMedia("(max-width: 650px)").matches);
+    el.dataset.initialized = "true";
+  }
   const cats = [
     ["edu", "Éducation", "graduation-cap", "var(--edu)"], ["health", "Santé", "hospital", "var(--health)"], ["douars", "Douars", "house", "var(--douar)"],
     ["roads", "Routes", "route", "#ffa94d"], ["access", "Accessibilité", "activity", "#91cf60"], ["terrain", "Relief", "mountain", "#a3a3a3"], ["limits", "Limites", "map-pinned", "#e2e8f0"]];
@@ -448,7 +468,10 @@ function renderLayers() {
       <span class="lab">${lab}</span><button class="more ${state.openSub === k ? "open" : ""}" data-more="${k}" aria-label="Options ${lab}" aria-expanded="${state.openSub === k}"><i data-lucide="chevron-right"></i></button>
       <input type="checkbox" class="sw" data-cat="${k}" ${L[k] ? "checked" : ""} aria-label="Afficher ${lab}"></div>${state.openSub === k ? `<div class="ly-sub">${sub(k)}</div>` : ""}`).join("")}</div>`;
   icons();
-  $("#lyToggle").onclick = () => { el.classList.toggle("collapsed"); };
+  $("#lyToggle").onclick = (e) => {
+    el.classList.toggle("collapsed");
+    e.currentTarget.setAttribute("aria-expanded", String(!el.classList.contains("collapsed")));
+  };
   $$("[data-cat]", el).forEach((i) => i.onchange = () => { L[i.dataset.cat] = i.checked; if (i.dataset.cat === "terrain") setBase(state.basemap); applyLayers(); });
   $$("[data-more]", el).forEach((b) => b.onclick = () => { state.openSub = state.openSub === b.dataset.more ? null : b.dataset.more; renderLayers(); });
   $$("[data-sub]", el).forEach((i) => i.onchange = () => {
@@ -472,12 +495,12 @@ function renderLegend() {
   const el = $("#legend"), P = state.page, L = state.layers;
   const fac = (e, h) => `${e ? `<div class="li"><img src="${iconURL("school")}" width="16" alt="">École</div>` : ""}${h ? `<div class="li"><img src="${iconURL("hosp")}" width="16" alt="">Hôpital</div><div class="li"><img src="${iconURL("centre")}" width="16" alt="">Centre de santé / dispensaire</div>` : ""}`;
   let h = "";
-  if (P === "regionale") { const c = REGION_IND[state.regionInd]; h = `<h5>${c.label}</h5>${ramp(c.stops, c.unit, c.ramp)}<div class="li"><span class="dot" style="background:#7f8a9e;border-color:#7f8a9e"></span>pas de douar localisé</div>`; }
+  if (P === "regionale") { const c = REGION_IND[state.regionInd]; h = `<h5>${c.label}</h5>${ramp(c.stops, c.unit, c.ramp)}<div class="li"><span class="missing-swatch"></span>Donnée indisponible</div>`; }
   else if (P === "accessibilite") { const c = INDICATORS[accessInd()]; h = `<h5>${c.label}</h5>${ramp(c.stops, c.unit)}<div class="li">Au-delà de ${fmt(state.access.threshold, 1)} km : opaques ; en deçà : atténués</div><div class="li"><span class="dot" style="background:#7f8a9e"></span>sans distance calculée</div>${fac(state.access.service === "school", state.access.service === "health")}`; }
-  else if (P === "resilience") h = `<h5>Résilience</h5><div class="li"><span class="line-s" style="border-color:#ef4444"></span>Tronçon fermé (simulation)</div><div class="li"><span class="dot" style="background:#f97316"></span>Douar dont la distance augmente</div><div class="li"><span class="dot" style="background:#ef4444"></span>Douar qui perd l'accès</div><div class="li"><span class="line-s" style="border-color:#f8fafc"></span>Itinéraire actuel</div><div class="li"><span class="line-s" style="border-color:#00DCC3;border-top-style:dashed"></span>Itinéraire alternatif</div><div class="li"><span class="line-s" style="border-color:#cbd5e1"></span>Réseau non concerné</div>`;
+  else if (P === "resilience") h = `<h5>Résilience</h5><div class="li"><span class="line-s" style="border-color:#ef4444"></span>Tronçon fermé (simulation)</div><div class="li"><span class="dot" style="background:#f97316"></span>Douar dont la distance augmente</div><div class="li"><span class="dot" style="background:#ef4444"></span>Douar qui perd l'accès</div><div class="li"><span class="line-s" style="border-color:#f8fafc"></span>Itinéraire actuel</div><div class="li"><span class="line-s" style="border-color:#193bcb;border-top-style:dashed"></span>Itinéraire alternatif</div><div class="li"><span class="line-s" style="border-color:#cbd5e1"></span>Réseau non concerné</div>`;
   else if (P === "carte") {
     if (L.access) { const c = INDICATORS[state.indicator]; h += `<h5>${c.label}${L.surface && ["s", "h"].includes(state.indicator) ? " (douars et surface)" : ""}</h5>${ramp(c.stops, c.unit)}<div class="li"><span class="dot" style="background:#7f8a9e"></span>sans distance calculée</div><div style="height:6px"></div>`; }
-    else if (L.douars) h += `<div class="li"><span class="dot" style="background:#F5B942;border-color:#1b1203"></span>Douar (taille ∝ population)</div>`;
+    else if (L.douars) h += `<div class="li"><span class="dot" style="background:#ffffff;border-color:#193bcb"></span>Douar (taille ∝ population)</div>`;
     h += fac(L.edu, L.health);
     if (L.roads) h += `<div class="li"><span class="line-s" style="border-color:#ffa94d"></span>Route principale</div><div class="li"><span class="line-s" style="border-color:#ffd166"></span>Route régionale</div>`;
     if (L.limits) h += `<div class="li"><span class="line-s" style="border-color:#f8fafc"></span>Région · provinces</div>`;
@@ -538,24 +561,27 @@ function bindCtx() {
 }
 
 function douarCard(d, tab) {
-  const C = d.computed, D = d.declared, st = { probable: ["probable", "warn"], approximate: ["approximatif", "warn"], confirmed: ["confirmé", "ok"], unmatched: ["non localisé", "bad"] }[d.location.status] || [d.location.status, ""];
+  const C = d.computed, D = d.declared, demo = DATA.meta.run.data_mode === "SYNTHETIQUE";
+  const st = { probable: ["probable", "warn"], approximate: ["approximatif", "warn"], confirmed: ["confirmé", "ok"], unmatched: ["non localisé", "bad"], synthetic: ["démonstration", ""] }[d.location.status] || [d.location.status, ""];
   const head = `<div class="t"><div class="title-ar">${esc(d.name)}</div><div class="sub">${esc(d.commune || d.commune_ar)} · ${esc(d.province)}</div></div>${closeBtn}`;
   const tabs = `<div class="tabs"><button data-tab="acces" class="${tab === "acces" ? "on" : ""}">Accès</button><button data-tab="details" class="${tab === "details" ? "on" : ""}">Détails</button></div>`;
   let body;
   if (tab === "details") {
-    body = tabs + `<div class="rows">${row("hash", "Code HCP", esc(d.code))}${row("map", "Fraction", `<span class="ar">${esc(d.fraction_ar)}</span>`)}
+    body = tabs + `<div class="rows">${row("hash", demo ? "Identifiant de test" : "Code HCP", esc(d.code))}${row("map", "Fraction", `<span class="ar">${esc(d.fraction_ar || "Non disponible")}</span>`)}
       ${row("home", "Type de douar", { grouped: "groupé", split: "éclaté", dispersed: "dispersé" }[d.type] || esc(d.type))}
       ${row("map-pin", "Coordonnées", d.located ? `${fmt(d.lat, 4)}, ${fmt(d.lon, 4)}` : NA)}${row("satellite", "Source du point", esc(d.location.source || "aucune"))}
       ${row("badge-check", "Statut", `<span class="badge ${st[1]}">${esc(st[0])}</span>`)}${row("clipboard-check", "Revue manuelle", esc(d.location.review || "—"))}
       ${row("git-fork", "Ratio de détour école / santé", `${C.school.detour === null ? "—" : fmt(C.school.detour, 2)} / ${C.health.detour === null ? "—" : fmt(C.health.detour, 2)}`)}</div>
       <p class="meta" style="margin:0">${esc(d.location.note || "")}</p>`;
   } else {
-    body = tabs + `<div class="pair"><div class="stat"><small>Population</small><b>${fmt(d.population)}</b></div><div class="stat"><small>Ménages</small><b>${fmt(d.households)}</b></div></div>
-      <div><div class="sec-title">Distances déclarées (HCP)</div><div class="rows">
+    const hasDeclared = [D.paved_road, D.primary_school, D.middle_school, D.high_school, D.health_centre].some(v => v !== null);
+    body = tabs + `<div class="access-metric"><span>Distance à la route éligible</span><strong>${C.road_direct_km === null ? NA : `${fmt(C.road_direct_km, 2)} <small>km</small>`}</strong><small>À vol d'oiseau · pistes comprises</small></div>
+      <div><div class="sec-title">Accès aux services par le réseau</div><div class="rows">
+        ${row("graduation-cap", "École la plus proche", kmv(C.school.network_km, 2))}${row("hospital", "Santé la plus proche", kmv(C.health.network_km, 2))}</div><p class="meta">${demo ? "Réseau fictif de démonstration." : "Distances calculées sur le réseau routier OSM."}</p></div>
+      <div class="pair"><div class="stat"><small>Population</small><b>${fmt(d.population)}</b></div><div class="stat"><small>Ménages</small><b>${fmt(d.households)}</b></div></div>
+      <details class="comparison"><summary>Comparer aux distances déclarées (HCP)</summary>${hasDeclared ? `<div class="rows">
         ${row("route", "Route goudronnée", kmv(D.paved_road, 2))}${row("graduation-cap", "École primaire", kmv(D.primary_school, 2))}${row("school", "Collège", kmv(D.middle_school, 2))}
-        ${row("library", "Lycée", kmv(D.high_school, 2))}${row("hospital", "Centre de santé", kmv(D.health_centre, 2))}</div></div>
-      <div><div class="sec-title">Calculées sur le réseau (OSM)</div><div class="rows">
-        ${row("graduation-cap", "École la plus proche", kmv(C.school.network_km, 2))}${row("hospital", "Santé la plus proche", kmv(C.health.network_km, 2))}</div></div>`;
+        ${row("library", "Lycée", kmv(D.high_school, 2))}${row("hospital", "Centre de santé", kmv(D.health_centre, 2))}</div>` : `<p class="meta">${demo ? "Les douars fictifs n'ont pas de distances déclarées HCP." : "Aucune distance déclarée disponible pour ce douar."}</p>`}</details>`;
   }
   const foot = `<button class="btn primary block" id="aNear" ${d.located ? "" : "disabled"}><i data-lucide="locate-fixed"></i>Voir les services à proximité</button>
     <button class="btn block" id="aRoute" ${d.located && DATA.meta.engine === "prêt" ? "" : "disabled"}><i data-lucide="route"></i>Analyser un itinéraire</button>`;
@@ -565,7 +591,7 @@ function facilityCard(f) {
   const kind = f.t === "school" ? "Établissement scolaire" : "Établissement de santé";
   const head = `<div class="t"><h2>${esc(f.n || "(sans nom)")}</h2><div class="sub">${kind} · ${esc(SUB[f.t === "school" ? "edu" : "health"][f.g] || f.g)}</div></div>${closeBtn}`;
   const body = `<div class="rows">${row("map-pinned", "Commune", f.com ? esc(f.com) : '<span class="na">hors région</span>')}${row("map", "Province", f.prov ? esc(f.prov) : '<span class="na">hors région</span>')}
-    ${row("tag", "Catégorie (source)", esc(f.cat || "Non précisée"))}${row("database", "Source", f.src === "official" ? "Liste officielle (data.gov.ma)" : "OpenStreetMap")}
+    ${row("tag", "Catégorie (source)", esc(f.cat || "Non précisée"))}${row("database", "Source", f.src === "synthetic" ? "Démonstration fictive" : f.src === "official" ? "Liste officielle (data.gov.ma)" : "OpenStreetMap")}
     ${row("badge-check", "Localisation", `<span class="badge ${f.st === "confirme" ? "ok" : "warn"}">${esc(f.st)}</span>`)}</div>
     <div><div class="sec-title">Douars desservis (calcul réseau)</div><div class="rows">${row("house", "Douars dont c'est le plus proche", fmt(f.served))}${row("users", "Population de ces douars", fmt(f.servedPop))}</div></div>
     <p class="meta" style="margin:0">Capacité, effectifs, lits : non disponibles. Présence dans la source ≠ établissement ouvert.</p>`;
@@ -588,7 +614,7 @@ async function showRoutes(d) {
   try {
     progress(true);
     const [s, h] = await Promise.all([api(`/route/${d.key}?service=school`), api(`/route/${d.key}?service=health`)]);
-    const feats = [[s, "#38A5FF"], [h, "#F05252"]].filter(([r]) => r.path).map(([r, color]) => ({ type: "Feature", properties: { color }, geometry: { type: "LineString", coordinates: r.path } }));
+    const feats = [[s, "#193bcb"], [h, "#c44252"]].filter(([r]) => r.path).map(([r, color]) => ({ type: "Feature", properties: { color }, geometry: { type: "LineString", coordinates: r.path } }));
     map.getSource("path").setData({ type: "FeatureCollection", features: feats });
     if (feats.length) map.fitBounds(bboxOf(feats), { padding: pad(), duration: 800 });
     toast(feats.length ? "Itinéraires réseau : bleu vers l'école, rouge vers la santé" : "Aucun itinéraire réseau pour ce douar");
@@ -629,10 +655,10 @@ function renderKpis() {
   const el = $("#kpis"), on = state.page === "regionale";
   el.hidden = !on; $(".app").classList.toggle("with-kpis", on);
   if (!on) return;
-  const r = DATA.meta.region, rai = DATA.meta.rai_proxy_pct[2000];
+  const r = DATA.meta.region, rai = DATA.meta.rai_proxy_pct[2000], demo = DATA.meta.run.data_mode === "SYNTHETIQUE";
   const k = (ic, lab, val, tip) => `<div class="kpi"><span class="ic"><i data-lucide="${ic}"></i></span><div><small>${lab}</small><b>${val}</b></div><i class="info" data-lucide="info" title="${esc(tip)}"></i></div>`;
-  el.innerHTML = k("users", "Population rurale des douars", fmt(r.population), "Population RGPH 2024 des 3 017 douars de la région (hors centres urbains et nomades).") +
-    k("house", "Douars recensés", fmt(r.n_douars), `${fmt(r.n_located)} douars localisés (points candidats Mission 1, non validés).`) +
+  el.innerHTML = k("users", demo ? "Population de démonstration" : "Population rurale des douars", fmt(r.population), demo ? "Population fictive générée pour tester la plateforme." : "Population RGPH 2024 des 3 017 douars de la région (hors centres urbains et nomades).") +
+    k("house", demo ? "Douars de démonstration" : "Douars recensés", fmt(r.n_douars), `${fmt(r.n_located)} douars localisés (${demo ? "positions fictives" : "points candidats Mission 1, non validés"}).`) +
     k("gauge", "RAI Proxy à 2 km (non officiel)", rai === undefined ? "—" : `${fmt(Math.floor(rai * 10) / 10, 1)} %`, "Part de la population des douars localisés à moins de 2 km (vol d'oiseau) d'une route éligible, pistes comprises. Indicateur territorial, non officiel.") +
     k("database", "Couverture géographique", `${fmt(100 * r.pop_located / r.population, 0)} %`, `Population des douars localisés / population de tous les douars (${fmt(r.pop_located)} / ${fmt(r.population)}).`);
   icons();
@@ -726,8 +752,8 @@ async function renderDataPage() {
   const stat = (l, v, n = "") => `<div class="stat"><small>${l}</small><b>${v}</b><div class="note">${n}</div></div>`;
   let body = "";
   if (T === "couverture") {
-    body = `<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">${stat("Douars recensés", fmt(c.recenses), "RGPH 2024")}${stat("Géolocalisés", fmt(c.geolocalises), "points candidats")}${stat("Coordonnées validées", fmt(c.valides), "revue QGIS non faite")}${stat("Coordonnées manquantes", fmt(c.manquants))}${stat("Couverture pondérée", fmt(c.pop_coverage_pct, 1) + " %", "par la population")}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;min-height:0">
+    body = `<div class="data-stats">${stat("Douars recensés", fmt(c.recenses), DATA.meta.run.data_mode === "SYNTHETIQUE" ? "données fictives" : "RGPH 2024")}${stat("Géolocalisés", fmt(c.geolocalises), "points disponibles")}${stat("Coordonnées validées", fmt(c.valides), "revue terrain")}${stat("Coordonnées manquantes", fmt(c.manquants))}${stat("Couverture pondérée", fmt(c.pop_coverage_pct, 1) + " %", "par la population")}</div>
+      <div class="data-columns">
         <div class="card"><h4><i data-lucide="badge-check"></i>Statut des points</h4>${Object.entries(q.by_status).map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="v">${fmt(v)}</span></div>`).join("")}</div>
         <div class="card"><h4><i data-lucide="satellite"></i>Source des coordonnées</h4>${Object.entries(q.by_source).map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="v">${fmt(v)}</span></div>`).join("")}</div>
         <div class="card"><h4><i data-lucide="building-2"></i>Établissements par source</h4><table class="tbl"><tr><th>Type</th><th>Source</th><th>Localisation</th><th>N</th></tr>${q.facilities.map((x) => `<tr><td>${x.facility_type === "school" ? "École" : "Santé"}</td><td>${esc(x.source)}</td><td>${esc(x.geoloc_status)}</td><td class="num">${fmt(x.n)}</td></tr>`).join("")}</table></div></div>`;
@@ -785,15 +811,24 @@ function wireSearch(input, box) {
 // ------------------------------------------------------------------ navigation
 const PAGES = ["regionale", "carte", "accessibilite", "simulation", "optimisation", "resilience", "donnees"];
 function route() {
+  const previousPage = state.page;
   const page = (location.hash || "#regionale").slice(1);
   state.page = PAGES.includes(page) ? page : "regionale";
-  $$(".nav a").forEach((a) => a.classList.toggle("active", a.dataset.page === state.page));
+  $$(".nav a").forEach((a) => {
+    const active = a.dataset.page === state.page;
+    a.classList.toggle("active", active);
+    if (active) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
   $("#navMobile").value = state.page;
   $("#dataPage").hidden = state.page !== "donnees"; $("#mapwrap").style.visibility = state.page === "donnees" ? "hidden" : "visible";
   if (state.page !== "carte" && state.page !== "accessibilite" && state.selected?.type !== "commune") state.selected = null;
   if (state.page !== "resilience") clearResilience(); else if (state.res.segment) map.setFilter("sel-road", ["==", ["get", "i"], state.res.segment.i]);
   $("#locator").classList.toggle("hidden", !state.opts.locator || state.page === "donnees");
   renderKpis(); renderToolbar(); renderLayers(); applyLayers(); renderSide(); renderCrumbs();
+  if (state.page === "regionale" && previousPage !== "regionale" && !state.province && !state.commune) {
+    const b = DATA.region.bounds;
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 30, duration: 400 });
+  }
   if (state.page === "donnees") renderDataPage();
 }
 
@@ -804,7 +839,13 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".adv") && $("#advPop")) $("#advPop").hidden = true;
 });
 $$(".basemaps button").forEach((b) => b.onclick = () => setBase(b.dataset.base));
-$("#themeBtn").onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light"; setBase(state.basemap); };
+$("#themeBtn").onclick = () => {
+  const r = document.documentElement;
+  r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light";
+  $("#themeBtn").setAttribute("aria-pressed", String(r.dataset.theme === "dark"));
+  setBase(state.basemap);
+};
+$(".skip-link").onclick = (e) => { e.preventDefault(); $("#toolbar").focus(); };
 $("#settingsBtn").onclick = (e) => { const p = $("#settingsPop"); p.hidden = !p.hidden; e.currentTarget.setAttribute("aria-expanded", String(!p.hidden)); };
 $("#optLabels").onchange = (e) => { state.opts.labels = e.target.checked; setBase(state.basemap); };
 $("#optMask").onchange = (e) => { state.opts.mask = e.target.checked; applyLayers(); };
@@ -832,6 +873,12 @@ icons();
     // le réseau routier (80 000 tronçons) arrive en arrière-plan : l'interface s'affiche sans l'attendre
     api("/roads").then((r) => { DATA.roads = r; if (map.getSource("roads")) map.getSource("roads").setData(r); }).catch((e) => toast(`Réseau routier indisponible : ${e.message}`, true));
     $("#dataBadge").innerHTML = `Données ${meta.run.data_mode === "REEL" ? "réelles" : "<b>synthétiques</b>"} · pipeline du ${esc(meta.run.run_at_utc.slice(0, 10))} · moteur réseau : <span id="engSt">${esc(meta.engine)}</span>`;
+    $("#datasetStatus").textContent = meta.run.data_mode === "SYNTHETIQUE" ? "Démo" : "Données réelles";
+    $("#datasetStatus").title = `Pipeline du ${meta.run.run_at_utc.slice(0, 10)} · ${meta.run.data_mode}`;
+    if (meta.run.data_mode === "SYNTHETIQUE") {
+      $(".provisional").textContent = "Données synthétiques";
+      $(".provisional").title = "Données fictives de test — aucun résultat réel.";
+    }
     fetch("/api/locator.svg").then((r) => r.ok ? r.text() : "").then((svg) => { $("#locatorSvg").innerHTML = svg; }).catch(() => {});
     const go = () => { addLayers(); map.fitBounds([[region.bounds[0], region.bounds[1]], [region.bounds[2], region.bounds[3]]], { padding: 40, duration: 0 }); $(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"); window.addEventListener("hashchange", route); route(); progress(false);
       // recadrage une fois la mise en page stabilisée (indicateurs, panneau)

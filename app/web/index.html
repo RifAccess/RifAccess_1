@@ -1,20 +1,25 @@
 <!doctype html>
-<html lang="fr" data-theme="dark">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RifAccess</title>
+  <meta name="description" content="Explorer l'accès des douars aux routes, aux écoles et aux soins dans la région Tanger-Tétouan-Al Hoceïma.">
+  <link rel="icon" href="branding/assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="branding/assets/favicon.ico">
+  <link rel="stylesheet" href="branding/tokens.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link href="css/app.css?v=4" rel="stylesheet">
+  <link href="css/app.css?v=5" rel="stylesheet">
+  <link href="css/brand.css?v=1" rel="stylesheet">
 </head>
 <body>
+  <a class="skip-link" href="#toolbar">Aller aux outils d'analyse</a>
   <div class="app">
     <header class="topbar">
       <a class="brand" href="#regionale" aria-label="RifAccess, vue régionale">
-        <svg viewBox="0 0 40 28" class="logo" aria-hidden="true"><path d="M2 26 L14 8 L21 17 L27 10 L38 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="14" cy="8" r="2.2" fill="currentColor"/><circle cx="27" cy="10" r="2.2" fill="currentColor"/><path d="M14 8 L27 10" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/></svg>
-        <span><b>Rif<em>Access</em></b><small>Intelligence géospatiale rurale</small></span>
+        <img class="brand-wordmark" src="branding/assets/logo-inverse.svg" alt="RifAccess" width="156" height="36">
       </a>
       <nav class="nav" aria-label="Pages">
         <a data-page="regionale" href="#regionale"><i data-lucide="layout-dashboard"></i><span>Vue régionale</span></a>
@@ -30,6 +35,7 @@
         <option value="simulation">Simulation</option><option value="optimisation">Optimisation</option><option value="resilience">Résilience</option><option value="donnees">Données</option>
       </select>
       <div class="top-tools">
+        <span id="datasetStatus" class="dataset-status" role="status">Chargement</span>
         <div class="search" role="search">
           <i data-lucide="search"></i>
           <input id="globalSearch" type="search" placeholder="Rechercher un douar…" autocomplete="off" aria-label="Rechercher un douar (nom arabe ou latin, code HCP)">
@@ -49,7 +55,7 @@
       </div>
     </header>
 
-    <div id="toolbar" class="toolbar" role="toolbar" aria-label="Outils de la page"><div class="skeleton" style="width:260px"></div><span class="meta">Chargement des données…</span></div>
+    <div id="toolbar" class="toolbar" role="toolbar" tabindex="-1" aria-label="Outils de la page"><div class="skeleton" style="width:260px"></div><span class="meta">Chargement des données…</span></div>
     <div id="kpis" class="kpis" hidden></div>
 
     <div class="work">
@@ -60,7 +66,7 @@
         <section id="layers" class="layers glass" aria-label="Couches"></section>
         <div class="map-tools">
           <div class="basemaps glass" role="group" aria-label="Fond de carte">
-            <button data-base="satellite" class="on">Satellite</button><button data-base="standard">Standard</button><button data-base="relief">Relief</button>
+            <button data-base="satellite">Satellite</button><button data-base="standard" class="on">Standard</button><button data-base="relief">Relief</button>
           </div>
           <div class="tool-stack glass">
             <button id="zoomIn" title="Zoom avant" aria-label="Zoom avant"><i data-lucide="plus"></i></button>
@@ -92,6 +98,6 @@
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

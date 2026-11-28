@@ -15,6 +15,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import shapely
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
@@ -199,7 +200,7 @@ def douars():
         km = lambda v: _num(v / 1000, 2)
         return fc([{"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.lon, 5), round(r.lat, 5)]},
                     "properties": {"k": r.douar_key, "n": r.name, "c": r.commune_latin or r.commune_ar, "cc": r.commune_code_7,
-                                   "p": r.province, "pop": int(r.population), "s": km(r.school_net_m), "h": km(r.health_net_m),
+                                   "p": r.province, "pop": _num(r.population, 0), "s": km(r.school_net_m), "h": km(r.health_net_m),
                                    "sd": km(r.school_dir_m), "hd": km(r.health_dir_m), "r": km(r.road_m),
                                    "sf": r.school_fac if isinstance(r.school_fac, str) else None,
                                    "hf": r.health_fac if isinstance(r.health_fac, str) else None,
@@ -239,8 +240,8 @@ def douar(key: str):
     km = lambda v: _num(v / 1000, 2)
     dec = lambda c: _num(r.get(c), 2)
     return {"key": key, "code": r["douar_id"], "name": r["name"], "commune": r["commune_latin"], "commune_ar": r["commune_ar"],
-            "fraction_ar": r["fraction_ar"], "province": r["province"], "population": int(r["population"]),
-            "households": int(r["households"]), "type": r["douar_type"], "located": bool(r["analysable"]),
+            "fraction_ar": r["fraction_ar"], "province": r["province"], "population": _num(r["population"], 0),
+            "households": _num(r["households"], 0), "type": r["douar_type"], "located": bool(r["analysable"]),
             "lon": _num(r["lon"], 5), "lat": _num(r["lat"], 5),
             "location": {"status": r["match_status"], "method": r["location_method"], "source": r.get("source_gps"),
                          "review": r.get("review_status"), "note": r.get("confidence_note")},
@@ -250,7 +251,7 @@ def douar(key: str):
             "declared": {"paved_road": dec("dist_paved_road_km"), "drivable_road": dec("dist_drivable_road_km"),
                          "primary_school": dec("dist_primary_school_km"), "middle_school": dec("dist_middle_school_km"),
                          "high_school": dec("dist_high_school_km"), "health_centre": dec("dist_health_centre_km"),
-                         "suppressed": bool(r["profile_suppressed"])}}
+                         "suppressed": None if pd.isna(r["profile_suppressed"]) else bool(r["profile_suppressed"])}}
 
 
 @app.get("/api/facilities")
