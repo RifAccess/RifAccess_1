@@ -70,7 +70,21 @@ class Store:
         self.douars = dd.to_crs("EPSG:4326")
         self.communes = com
 
+        # toutes les communes de la région (urbaines comprises) : limites régionale et provinciales complètes,
+        # localisation administrative des établissements. Code 9 chiffres = "01" + province (3) + ...
+        topo = ROOT / "data" / "external" / "morocco-communes" / "data" / "v1" / "geometry" / "01.topojson"
+        allc = gpd.read_file(topo, layer="communes")
+        allc = allc.set_crs("EPSG:4326") if allc.crs is None else allc.to_crs("EPSG:4326")
+        allc["geometry"] = allc.geometry.make_valid()
+        prov_of_code = dict(zip(hcp["douar_id"].str[:3], hcp["province"]))
+        allc["province"] = allc["code"].str[2:5].map(prov_of_code)
+        self.communes_all = allc
+        self.region = allc.geometry.union_all()
+
         fac = gpd.read_file(core / "dim_facility.gpkg")
+        adm = gpd.sjoin(fac.to_crs("EPSG:4326")[["geometry"]], allc[["name", "province", "geometry"]], how="left", predicate="within")
+        adm = adm[~adm.index.duplicated()]
+        fac["commune"], fac["province"] = adm["name"].values, adm["province"].values
         fac["group"] = np.where(fac["facility_type"] == "school", fac["category"].map(SCHOOL_GROUP),
                                 fac["category"].map(HEALTH_GROUP))
         fac["group"] = fac["group"].fillna(pd.Series(np.where(fac["source"] == "osm", "non_precise", "autre"), index=fac.index))

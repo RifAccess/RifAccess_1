@@ -32,6 +32,15 @@ def test_closing_direct_road_uses_detour():
     assert len(path) == 3                                   # douar -> (500,500) -> école
 
 
+def test_surface_matches_douar_rule():
+    """Un point placé sur le douar donne la même distance que le douar ; au-delà de la tolérance : NaN."""
+    eng = _loop()
+    v = eng.surface("school", np.array([0.0, 900.0, 50_000.0]), np.array([0.0, 0.0, 50_000.0]))
+    assert abs(v[0] - eng.baseline["school"]["dist_m"][0]) < 1e-6
+    assert abs(v[1] - 100) < 1e-6          # sommet le plus proche = école (1000,0), à 100 m
+    assert np.isnan(v[2])
+
+
 def test_closing_everything_disconnects():
     rep = _loop().close([0, 1, 2])
     assert rep["health"]["lost"][0]
