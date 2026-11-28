@@ -7,7 +7,9 @@ au démarrage (~20 s) ; /api/meta indique quand il est prêt.
 """
 import gzip
 import json
+import struct
 import threading
+import zlib
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -19,6 +21,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from pyproj import Transformer
 
 from rifaccess.resilience import ResilienceEngine
 
@@ -37,6 +40,8 @@ def _build_engine():
         ENGINE["engine"] = ResilienceEngine(roads, d, S.facilities_work, S.cfg["snap_tolerance_m"])
         ENGINE["douars"] = d
         ENGINE["status"] = "prêt"
+        for s in ("school", "health"):   # surfaces préparées d'avance (quelques secondes chacune)
+            _surface(s)
     except Exception as e:  # l'API reste utilisable sans le module de résilience
         ENGINE["status"], ENGINE["error"] = "erreur", str(e)
 
@@ -52,7 +57,7 @@ async def lifespan(_):
 
 def _warm():
     """Prépare en arrière-plan les réponses lourdes pour que le premier affichage soit rapide."""
-    for fn in (douars, facilities, communes, provinces, roads):
+    for fn in (locator, region, douars, facilities, communes, provinces, roads):
         try:
             fn()
         except Exception:  # une erreur réapparaîtra (et sera journalisée) à la vraie requête
@@ -61,6 +66,15 @@ def _warm():
 
 app = FastAPI(title="RifAccess API", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+
+@app.middleware("http")
+async def revalidate_static(request, call_next):
+    """Fichiers de l'interface : revalidés à chaque chargement (évite une page servie depuis un vieux cache)."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 def fc(features):
@@ -96,6 +110,39 @@ def summary(province: str | None = None, commune: str | None = None):
     return S.summary(province, commune)
 
 
+@app.get("/api/locator.svg")
+def locator():
+    """Carte de situation : les 12 régions du Maroc (communes OSM du dépôt morocco-communes, ODbL), région 01 (TTA)
+    mise en évidence. Contours fortement simplifiés : illustration de situation, pas une carte de référence."""
+    if "locator" not in CACHE:
+        geo = Path(__file__).resolve().parents[2] / "data" / "external" / "morocco-communes" / "data" / "v1" / "geometry"
+        regions = {}
+        for f in sorted(geo.glob("[0-9][0-9].topojson")):
+            g = gpd.read_file(f, layer="communes")
+            # fermer les petits interstices entre communes, puis simplifier
+            regions[f.stem] = g.geometry.make_valid().union_all().buffer(0.03).buffer(-0.03).simplify(0.08)
+        allg = shapely.union_all(list(regions.values()))
+        x0, y0, x1, y1 = allg.bounds
+        k, cx = 200 / (y1 - y0), np.cos(np.radians((y0 + y1) / 2))
+        w = (x1 - x0) * cx * k
+
+        def path(g):
+            out = []
+            for poly in getattr(g, "geoms", [g]):
+                if poly.geom_type != "Polygon" or poly.area < 0.02:
+                    continue
+                pts = [f"{(x - x0) * cx * k:.1f},{(y1 - y) * k:.1f}" for x, y in poly.exterior.coords]
+                out.append("M" + "L".join(pts) + "Z")
+            return "".join(out)
+
+        others = "".join(f'<path class="reg" d="{path(g)}"/>' for code, g in regions.items() if code != "01")
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 {w + 8:.0f} 208" role="img" '
+               f'aria-label="Situation de la région Tanger-Tétouan-Al Hoceïma au Maroc">'
+               f'<path class="country" d="{path(allg)}"/>{others}<path class="tta" d="{path(regions["01"])}"/></svg>')
+        CACHE["locator"] = svg.encode("utf-8")
+    return Response(CACHE["locator"], media_type="image/svg+xml")
+
+
 @app.get("/api/communes")
 def communes():
     def build():
@@ -118,11 +165,31 @@ def communes():
 
 @app.get("/api/provinces")
 def provinces():
-    def build():
-        g = S.communes.dissolve("province", as_index=False)
-        return fc([{"type": "Feature", "geometry": geom(r.geometry.simplify(0.0005), 4),
-                    "properties": {"province": r.province}} for r in g.itertuples()])
+    def build():   # provinces complètes (communes urbaines comprises), d'après les limites OSM de la région
+        g = S.communes_all.dissolve("province", as_index=False)
+        feats = []
+        for r in g.itertuples():
+            parts = [p for p in getattr(r.geometry, "geoms", [r.geometry]) if p.geom_type == "Polygon" and p.area > 1e-4]  # résidus de fusion retirés
+            main = max(parts, key=lambda p: p.area)
+            lp = main.representative_point()                                       # une seule étiquette, sur la partie principale
+            feats.append({"type": "Feature", "geometry": geom(shapely.MultiPolygon(parts).simplify(0.0005), 4),
+                          "properties": {"province": r.province, "lx": round(lp.x, 4), "ly": round(lp.y, 4)}})
+        return fc(feats)
     return cached("provinces", build)
+
+
+@app.get("/api/region")
+def region():
+    """Limite de la région TTA et masque (monde moins la région) pour atténuer l'extérieur."""
+    def build():
+        reg = S.region.simplify(0.0005)
+        polys = sorted(getattr(reg, "geoms", [reg]), key=lambda p: p.area, reverse=True)
+        world = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]
+        holes = [[[round(x, 4), round(y, 4)] for x, y in p.exterior.coords] for p in polys if p.area > 1e-4]
+        return {"outline": {"type": "Feature", "properties": {}, "geometry": geom(reg, 4)},
+                "mask": {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [world] + holes}},
+                "bounds": [round(v, 4) for v in reg.bounds]}
+    return cached("region", build)
 
 
 @app.get("/api/douars")
@@ -194,6 +261,8 @@ def facilities():
                     "properties": {"id": r.facility_id, "t": r.facility_type, "g": r.group,
                                    "n": r.name if isinstance(r.name, str) else None,
                                    "cat": r.category if isinstance(r.category, str) else None,
+                                   "com": r.commune if isinstance(r.commune, str) else None,
+                                   "prov": r.province if isinstance(r.province, str) else None,
                                    "src": r.source, "st": r.geoloc_status}} for r in f.itertuples()])
     return cached("facilities", build)
 
@@ -275,6 +344,67 @@ def quality():
     }
 
 
+# ---------------------------------------------------------------- surface d'accessibilité
+SURFACE_CELL_M = 400                         # côté de cellule en mètres pseudo-Mercator (~330 m au sol à 35° N)
+SURFACE_STOPS_KM = [2, 5, 10, 20]            # mêmes classes d'affichage que les douars
+SURFACE_RAMP = [(26, 152, 80), (145, 207, 96), (254, 224, 139), (252, 141, 89), (215, 48, 39)]
+
+
+def _png_rgba(rgba):
+    """Encode un tableau (h, w, 4) uint8 en PNG (zlib + struct, sans dépendance d'image)."""
+    h, w, _ = rgba.shape
+    raw = b"".join(b"\x00" + rgba[r].tobytes() for r in range(h))
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) \
+        + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b"")
+
+
+def _surface(service):
+    key = f"surface_{service}"
+    if key not in CACHE:
+        eng = ENGINE["engine"]
+        region = gpd.GeoSeries([S.communes.geometry.union_all()], crs="EPSG:4326").to_crs("EPSG:3857").iloc[0]
+        x0, y0, x1, y1 = region.bounds
+        xs = np.arange(x0 + SURFACE_CELL_M / 2, x1, SURFACE_CELL_M)
+        ys = np.arange(y1 - SURFACE_CELL_M / 2, y0, -SURFACE_CELL_M)          # du nord au sud (lignes de l'image)
+        gx, gy = np.meshgrid(xs, ys)
+        inside = shapely.contains_xy(region, gx.ravel(), gy.ravel())
+        wx, wy = Transformer.from_crs("EPSG:3857", S.cfg["crs_work"], always_xy=True).transform(gx.ravel()[inside], gy.ravel()[inside])
+        val = np.full(gx.size, np.nan)
+        val[inside] = eng.surface(service, wx, wy) / 1000
+        cls = np.digitize(val, SURFACE_STOPS_KM)                               # 0..4
+        rgba = np.zeros((gx.size, 4), np.uint8)
+        ok = ~np.isnan(val)
+        rgba[ok, :3] = np.array(SURFACE_RAMP, np.uint8)[cls[ok]]
+        rgba[ok, 3] = 255
+        to84 = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True).transform
+        xe0, xe1 = xs[0] - SURFACE_CELL_M / 2, xs[-1] + SURFACE_CELL_M / 2
+        ye1, ye0 = ys[0] + SURFACE_CELL_M / 2, ys[-1] - SURFACE_CELL_M / 2
+        corners = [to84(xe0, ye1), to84(xe1, ye1), to84(xe1, ye0), to84(xe0, ye0)]
+        CACHE[key] = {"png": _png_rgba(rgba.reshape(gx.shape[0], gx.shape[1], 4)),
+                      "meta": {"service": service, "coordinates": [[round(a, 6), round(b, 6)] for a, b in corners],
+                               "cell_m": SURFACE_CELL_M, "stops_km": SURFACE_STOPS_KM,
+                               "cells_in_region": int(inside.sum()), "cells_computed": int(ok.sum()),
+                               "tolerance_m": S.cfg["snap_tolerance_m"]}}
+    return CACHE[key]
+
+
+@app.get("/api/surface/{service}/meta")
+def surface_meta(service: str):
+    if service not in ("school", "health"):
+        raise HTTPException(404, "Service inconnu")
+    if ENGINE["engine"] is None:
+        raise HTTPException(503, f"Moteur réseau {ENGINE['status']}")
+    return _surface(service)["meta"]
+
+
+@app.get("/api/surface/{service}.png")
+def surface_png(service: str):
+    if service not in ("school", "health") or ENGINE["engine"] is None:
+        raise HTTPException(404 if service not in ("school", "health") else 503, "Surface indisponible")
+    return Response(_surface(service)["png"], media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
 # ---------------------------------------------------------------- résilience
 class Closure(BaseModel):
     segments: list[int]
@@ -291,6 +421,7 @@ def resilience(body: Closure):
     if not closed:
         raise HTTPException(400, "Tronçon hors du réseau routier éligible : sa fermeture ne change aucune distance.")
     rep = eng.close(closed)
+    ENGINE["last"] = rep          # dernier scénario : itinéraire alternatif d'un douar à la demande
     d = ENGINE["douars"]
     out = {"segments": body.segments, "services": {}}
     for s, r in rep.items():
@@ -315,6 +446,22 @@ def resilience(body: Closure):
         out["route"] = {"douar": d.loc[i, "name"], "before": to_wgs84(before) if len(before) > 1 else None,
                         "after": to_wgs84(after) if len(after) > 1 else None}
     return out
+
+
+@app.get("/api/resilience/route/{key}")
+def resilience_route(key: str, service: str = "health"):
+    """Itinéraires avant / après la dernière fermeture simulée, pour un douar donné."""
+    eng, rep = ENGINE["engine"], ENGINE.get("last")
+    if eng is None or rep is None or service not in rep:
+        raise HTTPException(409, "Aucune simulation en cours : lancez d'abord une fermeture.")
+    idx = np.where(ENGINE["douars"]["douar_key"].to_numpy() == key)[0]
+    if not len(idx):
+        raise HTTPException(404, "Douar non localisé")
+    i, r = int(idx[0]), rep[service]
+    before, after = eng.path(r["base"], i), eng.path(r["new"], i)
+    return {"before": to_wgs84(before) if r["base"]["status"][i] == "ok" and len(before) > 1 else None,
+            "after": to_wgs84(after) if r["new"]["status"][i] == "ok" and len(after) > 1 else None,
+            "before_km": _num(r["base"]["dist_m"][i] / 1000, 2), "after_km": _num(r["new"]["dist_m"][i] / 1000, 2)}
 
 
 def to_wgs84(xy):

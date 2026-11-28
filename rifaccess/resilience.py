@@ -73,7 +73,15 @@ class ResilienceEngine:
         status = np.where(self.d_off > self.tol, "no_road_within_tolerance", np.where(np.isfinite(dn), "ok", "unreachable"))
         out = np.where(status == "ok", out, np.nan)
         fac = np.where(status == "ok", ids[np.clip(src[self.d_node] - self.n, 0, k - 1)], None)
-        return {"dist_m": out, "facility": fac, "status": status, "pred": pred, "n_nodes": self.n}
+        return {"dist_m": out, "facility": fac, "status": status, "pred": pred, "n_nodes": self.n,
+                "node_dist_m": dist[:self.n]}           # distance réseau de chaque sommet (surface d'accessibilité)
+
+    def surface(self, service, x, y):
+        """Distance réseau estimée depuis des points quelconques (CRS métrique) : raccordement au sommet le plus
+        proche + distance réseau de ce sommet, comme pour un douar. NaN au-delà de la tolérance ou si non relié."""
+        off, node = self._tree.query(np.c_[x, y])
+        d = self.baseline[service]["node_dist_m"][node] + off
+        return np.where((off <= self.tol) & np.isfinite(d), d, np.nan)
 
     def path(self, result, douar_index):
         """Coordonnées (CRS métrique) du chemin réseau d'un douar vers son établissement le plus proche."""
