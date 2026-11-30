@@ -47,10 +47,14 @@ class Store:
             raise ValueError("RIFACCESS_DATASET doit valoir standard ou tanger-assilah")
         self.pilot = dataset == "tanger-assilah"
         self.cfg = load_config(pilot / "config.yaml") if self.pilot else load_config()
-        outputs = pilot if self.pilot else data
+        outputs = self.cfg["_root"]
         p = data / "processed"
         core, ana = (outputs / self.cfg["paths"][key] for key in ("core_dir", "analytics_dir"))
         self.meta = json.loads((ana / "run_metadata.json").read_text(encoding="utf-8"))
+        if os.environ.get("RIFACCESS_PUBLIC_DEMO") == "1" and (
+            self.pilot or self.meta.get("data_mode") != "SYNTHETIQUE"
+        ):
+            raise ValueError("La démo publique nécessite les sorties synthétiques standard.")
         if self.pilot and (self.meta["data_mode"], self.meta["coordinates_source"]) != ("REEL", "official_coordinates"):
             raise ValueError("Le pilote exige une exécution réelle avec les coordonnées officielles.")
         self.meta["dataset"] = dataset
