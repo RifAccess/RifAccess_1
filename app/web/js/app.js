@@ -45,7 +45,7 @@ const REGION_IND = {
   population: { label: "Population des douars", prop: "population", stops: [5000, 10000, 15000, 25000], unit: "hab.", ramp: SEQ_POPULATION,
                 def: "Population RGPH 2024 des douars de la commune (rurale, hors centres urbains).", worst: "desc" },
   coverage: { label: "Couverture des données", prop: "coverage_pct", stops: [40, 60, 80, 95], unit: "%", ramp: SEQ_BLUE,
-              def: "Part de la population des douars dont le point est localisé (points candidats, non validés).", worst: "asc" },
+              def: "Part de la population des douars dont le point est localisé.", worst: "asc" },
 };
 const state = {
   page: "regionale", province: null, commune: null, selected: null, basemap: "standard", pitched: false,
@@ -312,7 +312,7 @@ function setTerritory(province, commune = null, fly = true) {
   applyLayers(); renderCrumbs(); renderToolbar(); renderSide();
 }
 function renderCrumbs() {
-  const parts = [["Région TTA", () => { clearSelection(false); setTerritory(null); }]];
+  const parts = [[DATA.meta?.run.dataset === "tanger-assilah" ? "Pilote Tanger-Assilah" : "Région TTA", () => { clearSelection(false); setTerritory(null); }]];
   if (state.province) parts.push([state.province, () => setTerritory(state.province)]);
   if (state.commune) { const c = communeProps(state.commune); parts.push([c?.name || c?.name_ar, () => setTerritory(state.province, state.commune)]); }
   if (state.selected?.type === "douar") parts.push([state.selected.data.name, null]);
@@ -562,7 +562,7 @@ function bindCtx() {
 
 function douarCard(d, tab) {
   const C = d.computed, D = d.declared, demo = DATA.meta.run.data_mode === "SYNTHETIQUE";
-  const st = { probable: ["probable", "warn"], approximate: ["approximatif", "warn"], confirmed: ["confirmé", "ok"], unmatched: ["non localisé", "bad"], synthetic: ["démonstration", ""] }[d.location.status] || [d.location.status, ""];
+  const st = { hcp_official: ["HCP officiel", "ok"], probable: ["probable", "warn"], approximate: ["approximatif", "warn"], confirmed: ["confirmé", "ok"], unmatched: ["non localisé", "bad"], synthetic: ["démonstration", ""] }[d.location.status] || [d.location.status, ""];
   const head = `<div class="t"><div class="title-ar">${esc(d.name)}</div><div class="sub">${esc(d.commune || d.commune_ar)} · ${esc(d.province)}</div></div>${closeBtn}`;
   const tabs = `<div class="tabs"><button data-tab="acces" class="${tab === "acces" ? "on" : ""}">Accès</button><button data-tab="details" class="${tab === "details" ? "on" : ""}">Détails</button></div>`;
   let body;
@@ -657,8 +657,8 @@ function renderKpis() {
   if (!on) return;
   const r = DATA.meta.region, rai = DATA.meta.rai_proxy_pct[2000], demo = DATA.meta.run.data_mode === "SYNTHETIQUE";
   const k = (ic, lab, val, tip) => `<div class="kpi"><span class="ic"><i data-lucide="${ic}"></i></span><div><small>${lab}</small><b>${val}</b></div><i class="info" data-lucide="info" title="${esc(tip)}"></i></div>`;
-  el.innerHTML = k("users", demo ? "Population de démonstration" : "Population rurale des douars", fmt(r.population), demo ? "Population fictive générée pour tester la plateforme." : "Population RGPH 2024 des 3 017 douars de la région (hors centres urbains et nomades).") +
-    k("house", demo ? "Douars de démonstration" : "Douars recensés", fmt(r.n_douars), `${fmt(r.n_located)} douars localisés (${demo ? "positions fictives" : "points candidats Mission 1, non validés"}).`) +
+  el.innerHTML = k("users", demo ? "Population de démonstration" : "Population rurale des douars", fmt(r.population), demo ? "Population fictive générée pour tester la plateforme." : "Population RGPH 2024 des douars du périmètre affiché (hors centres urbains et nomades).") +
+    k("house", demo ? "Douars de démonstration" : "Douars recensés", fmt(r.n_douars), `${fmt(r.n_located)} douars localisés (${demo ? "positions fictives" : DATA.meta.run.dataset === "tanger-assilah" ? "coordonnées officielles HCP" : "points candidats Mission 1"}).`) +
     k("gauge", "RAI Proxy à 2 km (non officiel)", rai === undefined ? "—" : `${fmt(Math.floor(rai * 10) / 10, 1)} %`, "Part de la population des douars localisés à moins de 2 km (vol d'oiseau) d'une route éligible, pistes comprises. Indicateur territorial, non officiel.") +
     k("database", "Couverture géographique", `${fmt(100 * r.pop_located / r.population, 0)} %`, `Population des douars localisés / population de tous les douars (${fmt(r.pop_located)} / ${fmt(r.population)}).`);
   icons();
@@ -674,7 +674,7 @@ function accessPanel() {
   const far = rows.filter((x) => x.v !== null && x.v > t), none = rows.filter((x) => x.v === null);
   const popAll = rows.reduce((a, x) => a + x.pop, 0), popFar = far.reduce((a, x) => a + x.pop, 0);
   const top = [...far].sort((a, b) => b.v - a.v).slice(0, 5);
-  const head = `<div class="t"><h2>Au-delà de ${fmt(t, 1)} km</h2><div class="sub">${INDICATORS[ind].label} · ${esc(state.commune ? communeProps(state.commune)?.name : state.province || "région TTA")}</div></div>`;
+  const head = `<div class="t"><h2>Au-delà de ${fmt(t, 1)} km</h2><div class="sub">${INDICATORS[ind].label} · ${esc(state.commune ? communeProps(state.commune)?.name : state.province || (DATA.meta.run.dataset === "tanger-assilah" ? "Tanger-Assilah" : "région TTA"))}</div></div>`;
   const body = `<div class="pair"><div class="stat"><small>Douars concernés</small><b>${fmt(far.length)}</b><div class="note">sur ${fmt(rows.length)} localisés</div></div>
       <div class="stat"><small>Population concernée</small><b>${fmt(popFar)}</b><div class="note">${fmt(100 * popFar / Math.max(popAll, 1), 1)} % des douars localisés</div></div></div>
     <div class="rows">${row("sigma", "Distance médiane (tous les douars)", kmv(median(rows.map((x) => x.v)), 2))}${row("circle-help", "Sans distance calculée", fmt(none.length))}</div>
@@ -752,7 +752,7 @@ async function renderDataPage() {
   const stat = (l, v, n = "") => `<div class="stat"><small>${l}</small><b>${v}</b><div class="note">${n}</div></div>`;
   let body = "";
   if (T === "couverture") {
-    body = `<div class="data-stats">${stat("Douars recensés", fmt(c.recenses), DATA.meta.run.data_mode === "SYNTHETIQUE" ? "données fictives" : "RGPH 2024")}${stat("Géolocalisés", fmt(c.geolocalises), "points disponibles")}${stat("Coordonnées validées", fmt(c.valides), "revue terrain")}${stat("Coordonnées manquantes", fmt(c.manquants))}${stat("Couverture pondérée", fmt(c.pop_coverage_pct, 1) + " %", "par la population")}</div>
+    body = `<div class="data-stats">${stat("Douars recensés", fmt(c.recenses), DATA.meta.run.data_mode === "SYNTHETIQUE" ? "données fictives" : "RGPH 2024")}${stat("Géolocalisés", fmt(c.geolocalises), "points disponibles")}${(DATA.meta.run.dataset === "tanger-assilah" ? stat("Coordonnées officielles", fmt(c.officielles), "source HCP") : stat("Coordonnées validées", fmt(c.valides), "revue terrain"))}${stat("Coordonnées manquantes", fmt(c.manquants))}${stat("Couverture pondérée", fmt(c.pop_coverage_pct, 1) + " %", "par la population")}</div>
       <div class="data-columns">
         <div class="card"><h4><i data-lucide="badge-check"></i>Statut des points</h4>${Object.entries(q.by_status).map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="v">${fmt(v)}</span></div>`).join("")}</div>
         <div class="card"><h4><i data-lucide="satellite"></i>Source des coordonnées</h4>${Object.entries(q.by_source).map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="v">${fmt(v)}</span></div>`).join("")}</div>
@@ -878,6 +878,11 @@ icons();
     if (meta.run.data_mode === "SYNTHETIQUE") {
       $(".provisional").textContent = "Données synthétiques";
       $(".provisional").title = "Données fictives de test — aucun résultat réel.";
+    }
+    if (meta.run.dataset === "tanger-assilah") {
+      $("#datasetStatus").textContent = "Pilote Tanger-Assilah";
+      $(".provisional").textContent = "Douars HCP · services OSM";
+      $(".provisional").title = "Coordonnées officielles HCP. Routes et établissements issus d’OpenStreetMap.";
     }
     fetch("/api/locator.svg").then((r) => r.ok ? r.text() : "").then((svg) => { $("#locatorSvg").innerHTML = svg; }).catch(() => {});
     const go = () => { addLayers(); map.fitBounds([[region.bounds[0], region.bounds[1]], [region.bounds[2], region.bounds[3]]], { padding: 40, duration: 0 }); $(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"); window.addEventListener("hashchange", route); route(); progress(false);
