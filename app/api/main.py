@@ -322,6 +322,7 @@ def quality():
     f = S.facilities
     return {
         "counts": {"recenses": int(len(d)), "geolocalises": int(loc.sum()),
+                   "officielles": int((d["match_status"] == "hcp_official").sum()),
                    "valides": int((d["match_status"] == "confirmed").sum()), "manquants": int((~loc).sum()),
                    "pop_coverage_pct": _num(100 * d.loc[loc, "population"].sum() / d["population"].sum(), 1)},
         "by_status": d["match_status"].fillna("unmatched").value_counts().to_dict(),
@@ -335,11 +336,11 @@ def quality():
         "pipeline_checks": S.quality.fillna("").to_dict("records"),
         "sources": [
             {"name": "HCP — RGPH 2024, population et ménages par douar (région TTA)", "date": "2024-09-01", "licence": "à confirmer (HCP)"},
-            {"name": "Points candidats des douars — GeoNames / OpenStreetMap (dépôt morocco-communes)", "date": "2026-10-29", "licence": "CC BY 4.0 / ODbL"},
+            {"name": "HCP — coordonnées officielles des douars de Tanger-Assilah", "date": "—", "licence": "usage local"} if S.pilot else {"name": "Points candidats des douars — GeoNames / OpenStreetMap (dépôt morocco-communes)", "date": "2026-10-29", "licence": "CC BY 4.0 / ODbL"},
             {"name": "Limites communales — OSM via morocco-communes", "date": "2026-10-29", "licence": "ODbL"},
             {"name": f"OpenStreetMap — routes et établissements ({(S.osm_meta or {}).get('pbf', 'Geofabrik')})",
              "date": ((S.osm_meta or {}).get("extracted_at_utc") or "")[:10], "licence": "ODbL, © contributeurs OSM"},
-            {"name": "Listes officielles écoles et santé (Mission 2, data.gov.ma) — Chefchaouen", "date": "2025–2026", "licence": "ODbL"},
+            *([] if S.pilot else [{"name": "Listes officielles écoles et santé (Mission 2, data.gov.ma) — Chefchaouen", "date": "2025–2026", "licence": "ODbL"}]),
             {"name": "Modèle numérique d'élévation", "date": "—", "licence": "non intégré"},
         ],
     }

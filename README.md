@@ -2,6 +2,20 @@
 
 Accessibilité des douars ruraux de la région Tanger-Tétouan-Al Hoceïma (8 provinces, 3 017 douars ; pilote initial : Chefchaouen), à partir du RGPH 2024 (HCP).
 
+## État du projet au 30 novembre 2026
+
+Le tableau de bord local affiche le **pilote réel de Tanger-Assilah**. Les 149 douars du registre HCP couvrent 9 communes et 89 346 habitants. Le pipeline a calculé pour chacun la distance par réseau vers une école et un service de santé, soit **298 résultats**. Deux points officiels présentent un écart avec les limites communales externes. Les coordonnées et le rattachement du HCP sont conservés.
+
+| Périmètre | Livrable disponible | Guide |
+| --- | --- | --- |
+| Région Tanger-Tétouan-Al Hoceïma | Registre de 3 017 douars dans 129 communes. Mission 1 a retenu 2 237 points candidats. | [Données et scripts](data/README.md) |
+| Pilote Tanger-Assilah | Coordonnées officielles HCP, routes OSM et 385 établissements OSM dans l’emprise d’extraction. | [Résultats du pilote](data/README.md#résultat-du-pilote-tanger-assilah) |
+| Application | FastAPI et MapLibre affichent les résultats du jeu actif. Sur le poste pilote, les métadonnées indiquent `tanger-assilah` et `REEL`. | [Démarrer le tableau de bord](app/README.md) |
+
+**Sur un nouveau poste**, le clone fournit le code, les guides et les données Mission 1 suivies par Git. Le dossier privé du pilote, son marqueur d’activation et les sorties de calcul sont locaux. Pour reproduire le pilote sur un poste autorisé, obtenir ce dossier auprès de l’équipe. Le guide de l’application décrit aussi le mode standard.
+
+**Vérifié sur le poste pilote** : 23 tests Python réussis hors intégration PostGIS, réponse HTTP 200 de la page d’accueil, 149 fiches et 298 distances contrôlées, moteur réseau initialisé. Restent à vérifier les interactions sur ordinateur et mobile, l’intégration PostGIS et la praticabilité d’un échantillon de parcours. L’extension aux autres provinces nécessite leurs données. Les modules Simulation et Optimisation restent à développer.
+
 ## Arborescence
 
 ```
@@ -37,7 +51,7 @@ pip install -r requirements.txt
 git clone --depth 1 https://github.com/zkousama/morocco-communes.git data/external/morocco-communes
 ```
 
-Le classeur HCP doit être placé dans `data/raw/population/`.
+Les exemples de reproduction utilisent `data/raw/population/`. Dans cette copie, passer le classeur local de `data/confidential/` au script via `--xlsx`.
 
 ## Documentation
 
@@ -70,7 +84,7 @@ Le paquet `rifaccess/` enchaîne Raw → Staging → Core → Analytics : distan
 
 ```bash
 python -m rifaccess.pipeline     # mode synthetic par défaut
-pytest -q                        # 21 tests (le test PostGIS est sauté si la base ne tourne pas)
+pytest -q                        # le test PostGIS est sauté si la base ne répond pas
 ```
 
 > ⚠️ En mode `synthetic`, les données sont tirées au hasard et chaque sortie est étiquetée `SYNTHETIQUE`. Aucun chiffre produit ainsi n'est un résultat de terrain.
@@ -124,13 +138,12 @@ Dans la province couverte (toutes ses communes, urbaines comprises), les établi
 ## Application RifAccess (carte et aide à la décision)
 
 ```bash
-python -m rifaccess.pipeline --config <config en mode real>       # produit data/core et data/analytics
-uvicorn app.api.main:app --host 127.0.0.1 --port 8000              # http://127.0.0.1:8000
+python -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000  # depuis la racine, environnement activé
 ```
 
 API FastAPI (`app/api/`) + interface MapLibre GL JS sans étape de build (`app/web/`). Pages : **Carte** (territoire Région → Province → Commune → Douar, couches écoles / santé / douars / routes / limites, fiche douar avec distances déclarées HCP et calculées, itinéraire réseau, comparaison), **Vue régionale** (indicateurs par commune), **Accessibilité** (seuil, vol d'oiseau ou réseau, liste des douars les moins bien desservis), **Résilience** (fermeture simulée d'un tronçon, recalcul réel des distances, itinéraire alternatif), **Données** (qualité, anomalies, sources). **Simulation** et **Optimisation** : écrans présents, marqués « Non disponible » (aucun chiffre de démonstration).
 
-- Toutes les valeurs viennent des sorties du pipeline ; le moteur de résilience (`rifaccess/resilience.py`) reproduit exactement les distances réseau du pipeline (écart 0 m vérifié sur la région) et se construit au démarrage (~20 s).
+- L’API lit les indicateurs de la dernière exécution sur disque. Le moteur de résilience (`rifaccess/resilience.py`) se construit en arrière-plan au démarrage. `/api/meta` indique son état et le mode du calcul chargé.
 - Le RAI Proxy reste un indicateur territorial (non officiel) ; il n'y a pas de score par douar.
 - Fonds de carte Esri (gris foncé / clair, imagerie, relief) ; serveur local (`127.0.0.1`).
 
