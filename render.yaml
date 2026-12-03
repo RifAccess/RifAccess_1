@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: rifaccess-demo
+    runtime: python
+    branch: feature/frontend
+    plan: free
+    buildCommand: bash scripts/build_public_demo.sh
+    startCommand: python -m uvicorn app.api.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/meta
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.3
+      - key: RIFACCESS_DATASET
+        value: standard
+      - key: RIFACCESS_PUBLIC_DEMO
+        value: "1"
