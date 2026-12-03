@@ -1,0 +1,34 @@
+@font-face { font-family:"Open Sans";src:url("./fonts/open-sans-400.woff") format("woff");font-weight:400;font-display:swap }
+@font-face { font-family:"Open Sans";src:url("./fonts/open-sans-600.woff") format("woff");font-weight:600;font-display:swap }
+@font-face { font-family:"Open Sans";src:url("./fonts/open-sans-700.woff") format("woff");font-weight:700;font-display:swap }
+:root {
+  --ra-cobalt: #193bcb;
+  --ra-citron: #d9ff50;
+  --ra-givre: #f8faff;
+  --ra-pervenche: #aab9f2;
+  --ra-texte: #17233d;
+  --ra-secondaire: #485771;
+  --ra-surface: #ffffff;
+  --ra-bord: #d5dfee;
+  --ra-action: var(--ra-cobalt);
+  --ra-sur-action: var(--ra-givre);
+  --ra-selection: var(--ra-citron);
+  --ra-focus: var(--ra-cobalt);
+  --ra-rai-1: #e4ebff;
+  --ra-rai-2: #adbeff;
+  --ra-rai-3: #728fff;
+  --ra-rai-4: #4261db;
+  --ra-rai-5: #233e9e;
+  --ra-sans: "Open Sans", system-ui, sans-serif;
+  --ra-titre: 2rem;
+  --ra-section: 1.25rem;
+  --ra-corps: 1rem;
+  --ra-legende: .8125rem;
+  --ra-espace-1: .25rem;
+  --ra-espace-2: .5rem;
+  --ra-espace-3: .75rem;
+  --ra-espace-4: 1rem;
+  --ra-espace-6: 1.5rem;
+  --ra-espace-8: 2rem;
+  --ra-rayon: .5rem;
+}

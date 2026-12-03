@@ -3,6 +3,7 @@
 Aucune valeur n'est inventée : jointures et agrégats simples sur data/processed, data/core, data/analytics.
 """
 import json
+import os
 from pathlib import Path
 
 import geopandas as gpd
@@ -37,9 +38,26 @@ def _read_json(p):
 
 class Store:
     def __init__(self):
-        self.cfg = load_config()
-        p, core, ana = ROOT / "data" / "processed", ROOT / "data" / "core", ROOT / "data" / "analytics"
+        data = ROOT / "data"
+        pilot = data / "confidential" / "tanger_assilah_pilot"
+        dataset = os.environ.get("RIFACCESS_DATASET") or (
+            "tanger-assilah" if (pilot / "dashboard.enabled").is_file() else "standard"
+        )
+        if dataset not in {"standard", "tanger-assilah"}:
+            raise ValueError("RIFACCESS_DATASET doit valoir standard ou tanger-assilah")
+        self.pilot = dataset == "tanger-assilah"
+        self.cfg = load_config(pilot / "config.yaml") if self.pilot else load_config()
+        outputs = self.cfg["_root"]
+        p = data / "processed"
+        core, ana = (outputs / self.cfg["paths"][key] for key in ("core_dir", "analytics_dir"))
         self.meta = json.loads((ana / "run_metadata.json").read_text(encoding="utf-8"))
+        if os.environ.get("RIFACCESS_PUBLIC_DEMO") == "1" and (
+            self.pilot or self.meta.get("data_mode") != "SYNTHETIQUE"
+        ):
+            raise ValueError("La démo publique nécessite les sorties synthétiques standard.")
+        if self.pilot and (self.meta["data_mode"], self.meta["coordinates_source"]) != ("REEL", "official_coordinates"):
+            raise ValueError("Le pilote exige une exécution réelle avec les coordonnées officielles.")
+        self.meta["dataset"] = dataset
         W = self.cfg["crs_work"]
 
         hcp = pd.read_csv(p / "douars.csv", dtype={"douar_id": str, "commune_code_7": str}, encoding="utf-8-sig")
@@ -56,6 +74,31 @@ class Store:
                .merge(com[["commune_code_7", "name_osm_latin"]].rename(columns={"name_osm_latin": "commune_latin"}),
                       on="commune_code_7", how="left") \
                .merge(declared, on="douar_id", how="left")
+        # Synthetic/CSV inputs do not carry Mission 1 metadata. Keep unknown
+        # attributes empty rather than inventing administrative or census data.
+        synthetic = self.meta["data_mode"] == "SYNTHETIQUE"
+        defaults = {"commune_ar": None, "fraction_ar": None, "douar_type": None,
+                    "households": None, "profile_suppressed": None,
+                    "match_status": "synthetic" if synthetic else "unmatched",
+                    "source_gps": "synthetic" if synthetic else None,
+                    "qa_outside_rough_bbox": None, "qa_shared_point": None,
+                    "qa_far_from_fraction": None, "qa_point_in_declared_commune": None}
+        for col, default in defaults.items():
+            if col not in dd:
+                dd[col] = default
+        if synthetic:
+            # Demo IDs have no HCP administrative prefix. Locate the generated
+            # points in actual boundaries so regional charts and filters work.
+            # This describes the fictitious points, not real census douars.
+            adm = gpd.sjoin(dd.to_crs(com.crs)[["geometry"]],
+                            com[["commune_code_7", "commune_ar", "name_osm_latin", "province", "geometry"]],
+                            how="left", predicate="within")
+            adm = adm[~adm.index.duplicated()]
+            for target, source in {"commune_code_7": "commune_code_7", "commune_ar": "commune_ar",
+                                   "commune_latin": "name_osm_latin", "province": "province"}.items():
+                dd[target] = adm[source].reindex(dd.index)
+        for col in ("commune_code_7", "province", "cercle_ar", "commune_latin", "commune_ar", "fraction_ar", "douar_type"):
+            dd[col] = dd[col].astype(object).where(dd[col].notna(), None)
         fa = pd.read_csv(ana / "fact_accessibility.csv", dtype={"douar_key": str})
         for s in ("school", "health"):
             x = fa[fa.service_type == s].set_index("douar_key")
@@ -63,9 +106,22 @@ class Store:
             dd[f"{s}_dir_m"] = dd["douar_key"].map(x["straight_distance_m"])
             dd[f"{s}_detour"] = dd["douar_key"].map(x["detour_ratio"])
             dd[f"{s}_fac"] = dd["douar_key"].map(x["nearest_facility_network"])
-            dd[f"{s}_status"] = dd["douar_key"].map(x["network_status"])
+            status = dd["douar_key"].map(x["network_status"])
+            dd[f"{s}_status"] = status.astype(object).where(status.notna(), None)
         road = pd.read_csv(ana / "fact_distance_to_road.csv", dtype={"douar_key": str}).set_index("douar_key")
         dd["road_m"] = dd["douar_key"].map(road["distance_to_road_m"])
+        if self.pilot:
+            com = com[com.commune_code_7.isin(dd.commune_code_7)].copy()
+            dd["source_gps"] = "HCP"
+            dd["match_status"] = "hcp_official"
+            dd["confidence_note"] = "Coordonnées officielles transmises par le HCP."
+            dd["review_status"] = None
+            for flag in ("qa_outside_rough_bbox", "qa_shared_point", "qa_far_from_fraction"):
+                dd[flag] = False  # Old flags describe replaced candidate points.
+            polygons = com.to_crs(dd.crs).set_index("commune_code_7").geometry
+            dd["qa_point_in_declared_commune"] = [
+                polygons[code].covers(point) for code, point in zip(dd.commune_code_7, dd.geometry)
+            ]
         self.douars_work = dd
         self.douars = dd.to_crs("EPSG:4326")
         self.communes = com
@@ -78,10 +134,17 @@ class Store:
         allc["geometry"] = allc.geometry.make_valid()
         prov_of_code = dict(zip(hcp["douar_id"].str[:3], hcp["province"]))
         allc["province"] = allc["code"].str[2:5].map(prov_of_code)
-        self.communes_all = allc
-        self.region = allc.geometry.union_all()
+        self.communes_all = allc[allc.province.isin(dd.province.dropna())] if self.pilot else allc
+        self.region = self.communes_all.geometry.union_all()
 
         fac = gpd.read_file(core / "dim_facility.gpkg")
+        for col, default in {"category": None, "source": "synthetic" if synthetic else "unknown",
+                             "geoloc_status": "synthetic" if synthetic else "unknown"}.items():
+            if col not in fac:
+                fac[col] = default
+        if self.pilot:
+            fac["source"] = "osm"
+            fac["geoloc_status"] = "osm_unverified"
         adm = gpd.sjoin(fac.to_crs("EPSG:4326")[["geometry"]], allc[["name", "province", "geometry"]], how="left", predicate="within")
         adm = adm[~adm.index.duplicated()]
         fac["commune"], fac["province"] = adm["name"].values, adm["province"].values
@@ -92,6 +155,11 @@ class Store:
         self.facilities = fac.to_crs("EPSG:4326")
 
         roads = gpd.read_file(core / "dim_road.gpkg")
+        for col in ("name", "ref", "surface", "tracktype", "access"):
+            if col not in roads:
+                roads[col] = None
+        if "road_segment_id" not in roads:
+            roads["road_segment_id"] = roads.index.astype(str)
         roads["length_m"] = roads.length
         self.roads_work = roads
         self.roads = roads.to_crs("EPSG:4326")
@@ -101,6 +169,9 @@ class Store:
         self.exposed = pd.read_csv(ana / "fact_exposed_population.csv")
         self.merge_meta = _read_json(ROOT / "data" / "raw" / "services" / "facilities.json")
         self.osm_meta = _read_json(ROOT / "data" / "raw" / "osm" / "osm_extract_metadata.json")
+        if self.pilot:
+            self.osm_meta = _read_json(pilot / "osm" / "osm_extract_metadata.json")
+            self.merge_meta = None
         self.thresholds = self.cfg["service_thresholds_m"]
         self.communes_stats = self._commune_stats()
 

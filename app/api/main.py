@@ -15,6 +15,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import shapely
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
@@ -199,7 +200,7 @@ def douars():
         km = lambda v: _num(v / 1000, 2)
         return fc([{"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(r.lon, 5), round(r.lat, 5)]},
                     "properties": {"k": r.douar_key, "n": r.name, "c": r.commune_latin or r.commune_ar, "cc": r.commune_code_7,
-                                   "p": r.province, "pop": int(r.population), "s": km(r.school_net_m), "h": km(r.health_net_m),
+                                   "p": r.province, "pop": _num(r.population, 0), "s": km(r.school_net_m), "h": km(r.health_net_m),
                                    "sd": km(r.school_dir_m), "hd": km(r.health_dir_m), "r": km(r.road_m),
                                    "sf": r.school_fac if isinstance(r.school_fac, str) else None,
                                    "hf": r.health_fac if isinstance(r.health_fac, str) else None,
@@ -239,8 +240,8 @@ def douar(key: str):
     km = lambda v: _num(v / 1000, 2)
     dec = lambda c: _num(r.get(c), 2)
     return {"key": key, "code": r["douar_id"], "name": r["name"], "commune": r["commune_latin"], "commune_ar": r["commune_ar"],
-            "fraction_ar": r["fraction_ar"], "province": r["province"], "population": int(r["population"]),
-            "households": int(r["households"]), "type": r["douar_type"], "located": bool(r["analysable"]),
+            "fraction_ar": r["fraction_ar"], "province": r["province"], "population": _num(r["population"], 0),
+            "households": _num(r["households"], 0), "type": r["douar_type"], "located": bool(r["analysable"]),
             "lon": _num(r["lon"], 5), "lat": _num(r["lat"], 5),
             "location": {"status": r["match_status"], "method": r["location_method"], "source": r.get("source_gps"),
                          "review": r.get("review_status"), "note": r.get("confidence_note")},
@@ -250,7 +251,7 @@ def douar(key: str):
             "declared": {"paved_road": dec("dist_paved_road_km"), "drivable_road": dec("dist_drivable_road_km"),
                          "primary_school": dec("dist_primary_school_km"), "middle_school": dec("dist_middle_school_km"),
                          "high_school": dec("dist_high_school_km"), "health_centre": dec("dist_health_centre_km"),
-                         "suppressed": bool(r["profile_suppressed"])}}
+                         "suppressed": None if pd.isna(r["profile_suppressed"]) else bool(r["profile_suppressed"])}}
 
 
 @app.get("/api/facilities")
@@ -321,6 +322,7 @@ def quality():
     f = S.facilities
     return {
         "counts": {"recenses": int(len(d)), "geolocalises": int(loc.sum()),
+                   "officielles": int((d["match_status"] == "hcp_official").sum()),
                    "valides": int((d["match_status"] == "confirmed").sum()), "manquants": int((~loc).sum()),
                    "pop_coverage_pct": _num(100 * d.loc[loc, "population"].sum() / d["population"].sum(), 1)},
         "by_status": d["match_status"].fillna("unmatched").value_counts().to_dict(),
@@ -334,11 +336,11 @@ def quality():
         "pipeline_checks": S.quality.fillna("").to_dict("records"),
         "sources": [
             {"name": "HCP — RGPH 2024, population et ménages par douar (région TTA)", "date": "2024-09-01", "licence": "à confirmer (HCP)"},
-            {"name": "Points candidats des douars — GeoNames / OpenStreetMap (dépôt morocco-communes)", "date": "2026-10-29", "licence": "CC BY 4.0 / ODbL"},
+            {"name": "HCP — coordonnées officielles des douars de Tanger-Assilah", "date": "—", "licence": "usage local"} if S.pilot else {"name": "Points candidats des douars — GeoNames / OpenStreetMap (dépôt morocco-communes)", "date": "2026-10-29", "licence": "CC BY 4.0 / ODbL"},
             {"name": "Limites communales — OSM via morocco-communes", "date": "2026-10-29", "licence": "ODbL"},
             {"name": f"OpenStreetMap — routes et établissements ({(S.osm_meta or {}).get('pbf', 'Geofabrik')})",
              "date": ((S.osm_meta or {}).get("extracted_at_utc") or "")[:10], "licence": "ODbL, © contributeurs OSM"},
-            {"name": "Listes officielles écoles et santé (Mission 2, data.gov.ma) — Chefchaouen", "date": "2025–2026", "licence": "ODbL"},
+            *([] if S.pilot else [{"name": "Listes officielles écoles et santé (Mission 2, data.gov.ma) — Chefchaouen", "date": "2025–2026", "licence": "ODbL"}]),
             {"name": "Modèle numérique d'élévation", "date": "—", "licence": "non intégré"},
         ],
     }
