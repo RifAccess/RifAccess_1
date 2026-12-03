@@ -73,7 +73,30 @@ $env:RIFACCESS_DATASET = "tanger-assilah"
 
 Ouvrir [le tableau de bord](http://127.0.0.1:8000/) et vérifier le badge **Pilote Tanger-Assilah**. Les [métadonnées](http://127.0.0.1:8000/api/meta) indiquent `run.dataset = tanger-assilah` et `run.data_mode = REEL`. Le clone public donne accès aux captures et aux résultats présentés ici. L’exécution interactive du pilote nécessite aussi les fichiers préparés décrits dans le [guide de l’application](app/README.md).
 
-## Choix techniques et organisation du dépôt
+## Structure du projet
+
+```text
+RifAccess_1/
+├── app/                 Tableau de bord
+│   ├── api/             Serveur FastAPI et lecture des résultats
+│   └── web/             Pages, carte interactive, styles et ressources graphiques
+├── data/                Données et guide de leur provenance
+│   ├── processed/       Registre régional traité, limites et contrôles qualité
+│   └── review/          Cas de rapprochement géographique à examiner
+├── ingestion/           Préparation des sources HCP, OpenStreetMap et établissements
+├── scripts/             Construction du registre et contrôle des limites communales
+├── rifaccess/           Calcul des distances, indicateurs et scénarios de fermeture
+├── tests/               Tests du pipeline, de l’application et de la résilience
+├── docs/                Documentation de la préparation du registre régional
+│   └── images/          Captures du pilote réel utilisées dans ce README
+├── config.yaml          Paramètres par défaut du pipeline
+├── requirements.txt     Dépendances Python
+└── docker-compose.yml   Base PostGIS facultative pour les analyses locales
+```
+
+Pour reprendre **l’interface ou l’API**, commencer par le [guide de l’application](app/README.md). Pour **retrouver l’origine d’un chiffre ou reproduire le calcul**, suivre le [guide des données](data/README.md). Il décrit aussi les dossiers locaux absents de l’arborescence publique, dont le lot de travail de Tanger-Assilah et ses fichiers sources bruts.
+
+## Choix techniques
 
 | Composant | Technologies | Où lire le code |
 | --- | --- | --- |
