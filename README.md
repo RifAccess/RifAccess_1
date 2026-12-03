@@ -117,27 +117,36 @@ Ce README présente le projet et son fonctionnement. Le **rapport final** détai
 <details>
 <summary>Reproduction technique · PostGIS, contrôles des itinéraires et préparation des sources</summary>
 
-## Base PostgreSQL / PostGIS (Docker)
-
-PostgreSQL 16 + PostGIS 3.4, en local uniquement (port lié à `127.0.0.1`). Prérequis : Docker Desktop démarré.
+## Démarrage rapide
 
 ```bash
-cp .env.example .env          # puis choisir un mot de passe local ; .env est ignoré par Git
-docker compose up -d
-docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT PostGIS_Full_Version();"'
+python -m venv .venv && .venv\Scripts\activate          # Windows (Linux/macOS : source .venv/bin/activate)
+pip install -r requirements.txt
+git clone --depth 1 https://github.com/zkousama/morocco-communes.git data/external/morocco-communes
+pytest -q                                                  # 22 tests sur données fictives (le test PostGIS est sauté sans base)
 ```
 
-Les données de la base vivent dans le volume Docker `pgdata` (`docker compose down -v` les efface).
-
-Chargement des sorties du pipeline (après `python -m rifaccess.pipeline`) :
+Chaîne complète sur données réelles (fichiers sources locaux, non versionnés) :
 
 ```bash
-python -m rifaccess.load_postgis      # option --config, comme le pipeline
+# 1. Douars et limites communales (classeur HCP dans data/raw/population/)
+python scripts/01_build_douars.py --xlsx data/raw/population/<classeur>.xlsx \
+  --places data/external/morocco-communes/api/data/douar-places.json \
+  --repo-douars data/external/morocco-communes/data/v1/douars/douars.csv --out data/processed
+python scripts/02_communes_and_spatial_check.py --topojson data/external/morocco-communes/data/v1/geometry/01.topojson
+# 2. Routes et établissements OSM (extrait Geofabrik Maroc)
+python ingestion/osm/extract_osm.py data/raw/osm/<maroc>.osm.pbf
+# 3. Listes officielles (Mission 2) + OSM ailleurs
+python ingestion/services/merge_official.py
+# 4. Indicateurs (config avec data_mode: real)
+python -m rifaccess.pipeline --config <config real>
+# 5. Application
+uvicorn app.api.main:app --host 127.0.0.1 --port 8000     # http://127.0.0.1:8000
 ```
 
-Tables créées : `staging.stg_douars` ; `core.dim_douar`, `core.dim_facility`, `core.dim_road` (géométrie EPSG:32630, index spatial) ; `analytics.fact_*`, `analytics.quality_report`, `analytics.run_metadata` (colonne `data_mode` : `SYNTHETIQUE` ou `REEL`). Chaque chargement remplace les tables : pas de doublons. Les fichiers sources restent des fichiers (pas de schéma `raw`). Avec les coordonnées officielles, la base contient ces points : elle reste locale (port lié à `127.0.0.1`).
+Base PostGIS facultative : `cp .env.example .env`, `docker compose up -d`, puis `python -m rifaccess.load_postgis`.
 
-## Pipeline d'accessibilité (V0, données synthétiques)
+## Contenu du dépôt
 
 Le paquet `rifaccess/` enchaîne Raw → Staging → Core → Analytics : distance directe et réseau, écart et ratio de détour vers écoles et santé, RAI Proxy (non officiel), population exposée, rapport qualité. Paramètres dans `config.yaml` (hypothèses de travail, pas des normes).
 
@@ -145,15 +154,31 @@ Le paquet `rifaccess/` enchaîne Raw → Staging → Core → Analytics : distan
 python -m rifaccess.pipeline     # mode synthetic par défaut
 pytest -q                        # le test PostGIS est sauté si la base ne répond pas
 ```
-
-> ⚠️ En mode `synthetic`, les données sont tirées au hasard et chaque sortie est étiquetée `SYNTHETIQUE`. Aucun chiffre produit ainsi n'est un résultat de terrain.
-
-Sorties : `data/staging/`, `data/core/`, `data/analytics/` (dont `quality_report.csv` et `run_metadata.json`), non versionnées.
-
-### Vérification manuelle des itinéraires
-
-```bash
-python -m rifaccess.route_samples     # options --service health, --n, --seed, --config
+RifAccess/
+├── app/                     Application
+│   ├── api/                 API FastAPI : données, synthèses, itinéraires, résilience, surface d'accessibilité
+│   └── web/                 Interface MapLibre GL JS sans build (index.html, css/, js/)
+├── rifaccess/               Pipeline d'accessibilité (paquet Python)
+│   ├── pipeline.py          Raw → Staging → Core → Analytics (modes synthetic / real)
+│   ├── ingest.py            Lecture, adaptateur Mission 1, coordonnées officielles, emprise
+│   ├── network.py           Graphe routier et plus courts chemins (scipy)
+│   ├── accessibility.py     Distances directe / réseau, écart, ratio de détour
+│   ├── indicators.py        RAI Proxy, population exposée
+│   ├── quality.py           Contrôles qualité (anomalies signalées, jamais supprimées)
+│   ├── resilience.py        Fermeture de tronçons, recalcul exact, surface d'accessibilité
+│   ├── load_postgis.py      Chargement dans PostGIS (staging, core, analytics)
+│   ├── route_samples.py     Échantillon d'itinéraires à contrôler dans QGIS
+│   └── synthetic.py         Données fictives pour les tests
+├── scripts/                 Mission 1 : 01 douars et points candidats, 02 limites et test point → commune
+├── ingestion/               hcp/ profilage du classeur · osm/ extraction · services/ fusion listes officielles + OSM
+├── data/processed/          Sorties Mission 1 versionnées : douars.csv, douar_matching.csv, douars.gpkg, communes.gpkg,
+│                            hcp_declared_distances.csv, qa_report.md
+├── data/review/             Fichier de revue manuelle des douars (QGIS)
+├── tests/                   22 tests pytest (cas à réponse connue, défauts signalés, cohérence moteur / pipeline…)
+├── docs/README_member1.md   Méthode et dictionnaire de la Mission 1
+├── config.yaml              Paramètres (hypothèses de travail, pas des normes)
+├── docker-compose.yml       PostgreSQL 16 + PostGIS 3.4 en local · .env.example
+└── requirements.txt
 ```
 
 Écrit `data/analytics/route_samples.gpkg`, à ouvrir dans QGIS : couches `douars` (échantillon : détours max, distances max, tirage aléatoire), `facilities`, `routes` (chemin réseau), `connectors` (raccordements), `straight` (ligne droite). Le script vérifie que chemin + raccordements = `network_distance_m`.
@@ -172,33 +197,44 @@ python -m rifaccess.route_samples     # options --service health, --n, --seed, -
 - Lire `data/analytics/quality_report.csv` et `graph_connected_components` dans `run_metadata.json` avant toute analyse (le routage suppose des routes « nodées »).
 - Avant tout push : vérifier `git status`, ne jamais faire `git add -f` sur `data/`. Publier les résultats préparés en conservant les fichiers sources bruts hors du dépôt.
 
-## Extraction OSM (routes, écoles, santé)
+## Application
 
-```bash
-curl -L -o data/raw/osm/morocco-latest.osm.pbf https://download.geofabrik.de/africa/morocco-latest.osm.pbf
-python ingestion/osm/extract_osm.py data/raw/osm/<fichier>.osm.pbf     # ~1 min
-```
+| Page | Contenu |
+|---|---|
+| Vue régionale | 4 indicateurs (population des douars, douars, RAI Proxy, couverture), carte par commune avec un indicateur à la fois (éducation, santé, route, population, couverture), comparaison par province, 5 communes les moins bien desservies |
+| Carte | Région → province → commune → douar ; couches éducation, santé, douars, routes (selon le zoom), accessibilité (points et surface continue), relief, limites ; fiche douar (distances HCP déclarées et calculées, itinéraire réseau) ; fiche établissement |
+| Accessibilité | Service (éducation, santé, route), méthode (vol d'oiseau / réseau), seuil ; douars au-delà du seuil, population concernée, 5 pires douars, table paginée |
+| Résilience | Fermeture simulée d'un tronçon : population affectée, douars déconnectés, allongement, itinéraire alternatif par douar |
+| Données | Couverture, anomalies (paginées), sources, méthodologie, contrôles du pipeline |
+| Simulation, Optimisation | Étapes présentées, **non calculées** (aucun résultat fictif) |
 
-Écrit `data/raw/osm/roads.gpkg`, `facilities.gpkg` et `osm_extract_metadata.json` (fichier source, MD5, date, règles, comptages), non versionnés. Emprise : `communes.gpkg` + 5 km (`--buffer-m`) ; les routes qui touchent l'emprise sont gardées entières. Écoles : `amenity=school|college` ; santé : `amenity=hospital|clinic|doctors` ou `healthcare=hospital|clinic|centre|doctor` (choix de l'équipe, à valider). Tags d'origine conservés ; `validation_status = unverified` : présence dans OSM ≠ établissement ouvert. Attribution obligatoire : © OpenStreetMap contributors, ODbL.
+Fonds : imagerie et cartes Esri, relief et vue 3D AWS Terrain Tiles. Serveur local (`127.0.0.1`).
 
-## Établissements officiels (Mission 2)
+## Indicateurs et méthode
 
-Les listes officielles d'écoles et de santé (data.gov.ma, ODbL) viennent du dépôt d'équipe `RifAccess/RifAccess` et ne couvrent que Chefchaouen. Copie locale, puis fusion :
+- **Distance HCP (déclarée)** : distances du RGPH 2024 par douar (méthode non documentée dans le classeur).
+- **Distance réseau** : raccordement du point du douar au sommet routier le plus proche (≤ 3 km), puis plus court chemin sur les routes éligibles jusqu'à l'établissement le plus proche. Mode route, sentiers exclus.
+- **Vol d'oiseau** : ligne droite vers l'établissement ou la route éligible la plus proche.
+- **RAI Proxy** : part de la population des douars localisés à moins de 2 km d'une route éligible. Indicateur territorial, **non officiel** ; pas de score par douar. L'application compte actuellement les pistes (≈ 100 %) ; la définition « route revêtue » doit la remplacer (analyse pilote à Chefchaouen : 57 % selon OSM ; 49 % selon les distances déclarées au HCP, recalculé ici : 48,7 %).
+- **Surface d'accessibilité** : même règle appliquée à chaque cellule (~330 m) ; ce n'est pas une population.
+- **Résilience** : retrait d'un tronçon et recalcul exact ; le moteur reproduit les distances du pipeline (écart 0 m vérifié sur la région).
+- **Seuils** 3 km (école) et 5 km (santé) : paramètres d'analyse, pas des normes.
 
-```bash
-git remote add org https://github.com/RifAccess/RifAccess.git && git fetch org
-git show org/main:data/processed/schools_official.csv > data/raw/official_services/schools_official.csv
-git show org/main:data/processed/health_official.csv  > data/raw/official_services/health_official.csv
-python ingestion/services/merge_official.py      # -> data/raw/services/facilities.gpkg (+ .json)
-```
+## Données et confidentialité
 
-Dans la province couverte (toutes ses communes, urbaines comprises), les établissements OSM sont remplacés par les listes officielles ; ailleurs, OSM est gardé. Colonnes `source` (`official` / `osm`) et `geoloc_status` (`confirme`, `probable`, `approximatif` = position du lieu OSM du douar cité, `osm_unverified`). Les établissements officiels « non trouvé » ne sont pas placés (comptés dans le `.json`). Limite : deux niveaux de données coexistent ; les douars voisins de Chefchaouen peuvent avoir pour établissement le plus proche un établissement officiel alors que ceux de leur propre province viennent d'OSM.
+- Les coordonnées officielles des douars sont confidentielles : uniquement en local dans `data/raw/confidential/` ; le pipeline les lit via `real.mission1.official_coordinates` (CRS configurable, arrêt si CRS faux ou codes absents, messages sans valeurs).
+- Un douar sans coordonnées n'est **jamais** placé sur un centroïde de commune : il est exclu et compté.
+- Publication proposée : résultats **agrégés par commune** uniquement.
+- Avant tout push : `git status`, jamais de `git add -f` sur `data/`.
 
 ## Profilage du classeur HCP (local)
 
-```bash
-python ingestion/hcp/profile_hcp.py data/raw/population/<classeur>.xlsx
-```
+- HCP — RGPH 2024, population et ménages par douar (région TTA) : conditions de réutilisation à confirmer.
+- OpenStreetMap (Geofabrik, Overpass) : © contributeurs OpenStreetMap, ODbL.
+- GeoNames : CC BY 4.0 · limites communales et points candidats : dépôt `zkousama/morocco-communes` (ODbL / CC BY).
+- Listes officielles des établissements scolaires et de santé : data.gov.ma (ODbL).
+- Fonds de carte : Esri (attribution affichée) ; relief : AWS Terrain Tiles.
+- Code : aucune licence n'est encore définie dans ce dépôt (à décider par l'équipe).
 
 Écrit `docs/hcp_data_profile.generated.md` (ignoré par Git) : feuilles, ligne d'en-tête détectée (hypothèse à vérifier), colonnes, types, nuls, doublons, lignes de total, clés candidates, colonnes évoquant des coordonnées, SHA-256 du fichier. **Aucune valeur de cellule** par défaut (`--examples N` pour en ajouter). Le classeur n'est jamais modifié. Relire le rapport avant de le partager : noms de colonnes et totaux y figurent.
 
