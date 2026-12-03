@@ -1,27 +1,46 @@
+# Local environments, secrets and deployment account settings
 .venv/
-__pycache__/
-data/raw/
-data/external/
-*.duckdb
-_archive/
-.vscode/
+.env
+*.env
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key
+*.p12
+*.pfx
 
-# --- Pipeline rifaccess : sorties générées, jamais versionnées ---
-data/staging/
-data/core/
-data/analytics/
-data/synthetic/
-
-# Garde-fous pour tout fichier de coordonnées confidentiel
+# Raw deliveries and loose copies of source workbooks or extracts
+raw/
 *confidential*
 *coordonnees*
 *coordinates*
+*.xlsx
+*.xls
+*.xlsm
+*.osm.pbf
+*.zip
+official_xy.csv
+XY_Douars*
+/data/external/
 
-# Secrets / outils
-.env
-*.env
-*.pyc
+# Rebuildable local pipeline outputs. Curated data/processed and
+# data/review files, report figures and README screenshots stay publishable.
+/data/staging/
+/data/core/
+/data/analytics/
+/data/synthetic/
+*.duckdb
+*.gpkg-wal
+*.gpkg-shm
+/docs/hcp_data_profile.generated.md
+
+# Local tooling and caches
+__pycache__/
+*.py[cod]
 .pytest_cache/
-
-# Profil HCP généré : à relire avant tout versionnement
-docs/hcp_data_profile.generated.md
+.vscode/
+_archive/
+node_modules/
+Thumbs.db
+.DS_Store

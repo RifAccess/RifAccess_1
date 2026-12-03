@@ -1,62 +1,98 @@
-# RifAccess
+# RifAccess · L’accès aux écoles et aux soins dans les douars de Tanger-Assilah
 
-Accessibilité des douars ruraux de la région Tanger-Tétouan-Al Hoceïma (8 provinces, 3 017 douars ; pilote initial : Chefchaouen), à partir du RGPH 2024 (HCP).
+Une école peut sembler proche sur une carte alors que la route impose un long détour. RifAccess mesure cet écart pour les douars ruraux de Tanger-Tétouan-Al Hoceïma, au Maroc. Le tableau de bord permet de repérer les communes les moins bien desservies, de suivre le trajet d’un douar jusqu’à un service et d’examiner les conséquences de la fermeture d’un tronçon routier.
 
-## État du projet au 30 novembre 2026
+![Vue régionale de RifAccess avec les distances médianes vers les écoles sur la carte et le classement des communes dans le panneau latéral](docs/images/regionale.png)
 
-Le tableau de bord local affiche le **pilote réel de Tanger-Assilah**. Les 149 douars du registre HCP couvrent 9 communes et 89 346 habitants. Le pipeline a calculé pour chacun la distance par réseau vers une école et un service de santé, soit **298 résultats**. Deux points officiels présentent un écart avec les limites communales externes. Les coordonnées et le rattachement du HCP sont conservés.
+*Vue du pilote réel de Tanger-Assilah. À Dar Chaoui, la distance médiane à l’école atteint 8,2 km, contre 3,6 km sur l’ensemble du pilote. La couleur représente la distance routière médiane jusqu’à une école pour les douars localisés de chaque commune. Les hachures signalent une donnée indisponible. Fonds cartographiques Esri.*
 
-| Périmètre | Livrable disponible | Guide |
+## Résultats du pilote de Tanger-Assilah
+
+Le registre régional issu du **Recensement général de la population et de l’habitat 2024** du Haut-Commissariat au Plan (HCP) recense **3 017 douars dans 129 communes et 8 provinces ou préfectures**. Le premier calcul avec coordonnées officielles porte sur les **9 communes rurales de Tanger-Assilah**.
+
+| Résultat du pilote | Ce que couvre le chiffre |
+| --- | --- |
+| **149 douars** | Tous les codes du fichier de coordonnées fourni par le HCP ont été retrouvés dans le registre régional. |
+| **89 346 habitants** | Population recensée dans ces 149 douars. |
+| **298 distances routières** | Pour chacun des 149 douars, un calcul vers une école et un vers un établissement de santé. |
+
+Les itinéraires empruntent le réseau issu d’OpenStreetMap. Ils mesurent une distance en kilomètres. Leur interprétation sur le terrain dépend de la praticabilité des voies et de l’activité des établissements. Deux points officiels se trouvent légèrement hors des limites communales de la couche externe. Le pilote conserve le rattachement du HCP et documente ces écarts. [Données et contrôles du pilote](data/README.md)
+
+### À quelle distance se trouvent les services ?
+
+Sur les 149 douars, la distance médiane par le réseau est de **3,55 km vers une école** et de **14,54 km vers un établissement de santé**. Chaque douar compte une fois dans ces médianes. Pour mesurer combien de personnes sont concernées, RifAccess additionne ensuite la population recensée des douars au-delà d’un seuil.
+
+| Service et seuil de lecture | Douars au-delà du seuil | Habitants de ces douars |
+| --- | ---: | ---: |
+| École à plus de 3 km | 85 sur 149 | 41 256 |
+| École à plus de 5 km | 51 sur 149 | 17 691 |
+| Soins à plus de 5 km | 146 sur 149 | 80 241 |
+
+Les trois lignes décrivent des sélections qui se recoupent. Le seuil de 5 km permet ici de comparer les deux services à distance égale. L’unité de départ est le point de référence du douar fourni par le HCP. Les distances individuelles depuis chaque foyer peuvent varier.
+
+## Explorer le tableau de bord
+
+| Écran | Question à explorer |
+| --- | --- |
+| **Vue régionale** | Quelles communes cumulent les plus longues distances vers l’école ou les soins ? Comparer les médianes et vérifier la couverture géographique. |
+| **Carte** | Quel établissement dessert un douar selon le réseau modélisé ? Rechercher le douar, ouvrir sa fiche, afficher le trajet et consulter les distances déclarées par le HCP lorsqu’elles sont disponibles. |
+| **Accessibilité** | Combien de douars et d’habitants se trouvent au-delà d’un seuil choisi ? Sélectionner un service, comparer le réseau routier au vol d’oiseau et consulter la liste des douars concernés. |
+| **Résilience** | Que se passe-t-il si un tronçon ferme ? Sélectionner le tronçon et examiner les douars affectés ainsi que les itinéraires alternatifs calculés. |
+| **Données** | Sur quelles sources repose l’analyse ? Consulter le mode de calcul chargé, la couverture et les anomalies recensées. |
+
+![Écran Accessibilité avec le service Éducation, la distance par réseau routier et un seuil de cinq kilomètres](docs/images/accessibilite.png)
+
+*Écran Accessibilité du pilote réel. Sélectionner **Éducation → Réseau routier → 5 km** fait ressortir 51 douars. Leurs 17 691 habitants représentent 19,8 % de la population du pilote.*
+
+### Du classement à l’itinéraire d’un douar
+
+Dans le classement précédent, ouvrir **بني حكيم**, dans la commune de **Dar Chaoui**, puis choisir **Analyser un itinéraire**. Le point du douar se situe à **0,29 km** à vol d’oiseau d’une voie éligible, pistes comprises. Il faut pourtant parcourir **12,51 km** selon le modèle pour atteindre une école et **26,20 km** pour rejoindre un établissement de santé. La proximité d’une voie et la proximité d’un service répondent à deux questions différentes.
+
+![Fiche du douar بني حكيم à Dar Chaoui affichant la population et les distances routières vers l’école et les soins](docs/images/itineraire.png)
+
+*La fiche associe les deux trajets aux 89 habitants et 22 ménages recensés dans ce douar.*
+
+## Des sources à la carte
+
+1. **Rapprocher les sources.** Le code HCP identifie chaque douar dans le registre RGPH 2024 et dans le fichier de positions officielles. Cette jointure préserve les identités même lorsque deux noms se ressemblent. Un contrôle spatial compare ensuite le point à la limite externe de sa commune. Les deux écarts observés sont documentés.
+2. **Préparer le réseau et les destinations.** Le pipeline travaille en coordonnées métriques. Il retient les routes éligibles et les établissements OSM dans l’emprise du pilote, élargie de 5 km pour inclure des services accessibles au-delà d’une limite communale. Chaque paire de sommets successifs d’une route forme une arête pondérée par sa longueur.
+3. **Trouver un service accessible.** Douars et établissements sont raccordés aux sommets du graphe. Pour chaque catégorie, l’algorithme de Dijkstra cherche la destination accessible qui minimise la longueur totale : raccordement du douar + parcours sur les voies + raccordement au service. Le calcul à vol d’oiseau recherche séparément l’établissement géographiquement le plus proche. Les deux méthodes peuvent désigner des établissements différents. [Moteur réseau](rifaccess/network.py) · [Calcul des distances](rifaccess/accessibility.py)
+4. **Passer des trajets aux indicateurs.** Chaque couple douar–service produit une ligne de résultat avec les deux distances, les destinations retenues et le statut du calcul. Les médianes décrivent les douars ; la population au-delà d’un seuil additionne les habitants. Le **RAI Proxy** mesure la part de la population analysable vivant dans un douar dont le point est proche d’une voie éligible à vol d’oiseau. Dans le pilote, il atteint **100 % à 2 km**, alors que 146 douars se situent à plus de 5 km des soins par le réseau. [Indicateurs](rifaccess/indicators.py)
+5. **Servir les résultats et explorer une fermeture.** FastAPI relie les tables de résultats aux géométries par identifiant. MapLibre affiche les couches et actualise les sélections par commune, service et seuil. Dans **Résilience**, choisir un tronçon permet de recalculer les distances après sa fermeture et de repérer les douars pour lesquels le trajet s’allonge ou l’accès disparaît. Les distances du pilote servent de référence pour cette comparaison. [API et interface](app/README.md) · [Moteur de résilience](rifaccess/resilience.py)
+
+**Limites de lecture.** Les longueurs calculées dépendent de la continuité du réseau cartographié et des établissements recensés dans OSM. Le graphe utilisé est bidirectionnel. Estimer un temps de déplacement ou vérifier l’ouverture d’un service demanderait des informations complémentaires. Les contrôles de terrain restent à réaliser.
+
+## Ouvrir le pilote réel
+
+Sur un poste disposant du dossier préparé de Tanger-Assilah, lancer ces commandes depuis la racine du dépôt, après installation des [dépendances Python](requirements.txt) dans l’environnement du projet.
+
+```powershell
+$env:RIFACCESS_DATASET = "tanger-assilah"
+.\.venv\Scripts\python.exe -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
+```
+
+Ouvrir [le tableau de bord](http://127.0.0.1:8000/) et vérifier le badge **Pilote Tanger-Assilah**. Les [métadonnées](http://127.0.0.1:8000/api/meta) indiquent `run.dataset = tanger-assilah` et `run.data_mode = REEL`. Le clone public donne accès aux captures et aux résultats présentés ici. L’exécution interactive du pilote nécessite aussi les fichiers préparés décrits dans le [guide de l’application](app/README.md).
+
+## Choix techniques et organisation du dépôt
+
+| Composant | Technologies | Où lire le code |
 | --- | --- | --- |
-| Région Tanger-Tétouan-Al Hoceïma | Registre de 3 017 douars dans 129 communes. Mission 1 a retenu 2 237 points candidats. | [Données et scripts](data/README.md) |
-| Pilote Tanger-Assilah | Coordonnées officielles HCP, routes OSM et 385 établissements OSM dans l’emprise d’extraction. | [Résultats du pilote](data/README.md#résultat-du-pilote-tanger-assilah) |
-| Application | FastAPI et MapLibre affichent les résultats du jeu actif. Sur le poste pilote, les métadonnées indiquent `tanger-assilah` et `REEL`. | [Démarrer le tableau de bord](app/README.md) |
+| Interface cartographique | HTML, CSS et JavaScript servis directement par FastAPI, MapLibre GL JS pour les couches et fonds de carte | [Interface](app/web/) |
+| API | Python, FastAPI et Uvicorn pour servir les indicateurs, les géométries GeoJSON et les résultats de routage | [API](app/api/) |
+| Traitement géographique | pandas, GeoPandas, Shapely et pyproj pour joindre les sources, projeter les géométries et vérifier les positions | [Ingestion](ingestion/) · [Préparation du registre](scripts/) |
+| Calcul d’accessibilité | NetworkX et SciPy pour les calculs sur le réseau et les recherches spatiales | [Moteur Python](rifaccess/) |
+| Stockage et contrôle | CSV et GeoPackage pour les calculs locaux, PostgreSQL/PostGIS en option via Docker, pytest pour les tests | [Guide des données](data/README.md) · [Configuration Docker](docker-compose.yml) · [Tests](tests/) |
 
-**Sur un nouveau poste**, le clone fournit le code, les guides et les données Mission 1 suivies par Git. Le dossier privé du pilote, son marqueur d’activation et les sorties de calcul sont locaux. Pour reproduire le pilote sur un poste autorisé, obtenir ce dossier auprès de l’équipe. Le guide de l’application décrit aussi le mode standard.
+**Sources.** Population et coordonnées du pilote fournies par le HCP. Routes et services du pilote issus de © OpenStreetMap contributors (ODbL), extrait Geofabrik du 28 novembre 2026. Les cartes, captures et résultats dérivés présentés ici proviennent du pilote réel. Les fichiers sources bruts du HCP restent hors du dépôt public. [Mission de préparation des données](docs/README_member1.md)
 
-**Vérifié sur le poste pilote** : 23 tests Python réussis hors intégration PostGIS, réponse HTTP 200 de la page d’accueil, 149 fiches et 298 distances contrôlées, moteur réseau initialisé. Restent à vérifier les interactions sur ordinateur et mobile, l’intégration PostGIS et la praticabilité d’un échantillon de parcours. L’extension aux autres provinces nécessite leurs données. Les modules Simulation et Optimisation restent à développer.
+## État du projet et livrables
 
-## Arborescence
+Le pilote de Tanger-Assilah et les cinq écrans décrits ci-dessus sont réalisés. La prochaine étape de validation porte sur un échantillon de trajets et d’établissements. L’extension aux autres provinces dépend de la disponibilité des coordonnées et des données routières et de services sur chaque territoire. Les modules **Simulation** et **Optimisation** sont prévus pour une phase ultérieure.
 
-```
-RifAccess/
-├── scripts/                     Scripts du pipeline, à lancer dans l'ordre
-│   ├── 01_build_douars.py       Douars, population, points candidats
-│   └── 02_communes_and_spatial_check.py   Limites communales + test point → commune
-├── data/
-│   ├── raw/                     Données sources non modifiées (non versionnées)
-│   ├── external/                Dépôts tiers clonés, ex. morocco-communes (non versionnés)
-│   ├── processed/               Sorties générées par les scripts
-│   └── review/                  Fichiers de revue manuelle (QGIS)
-├── rifaccess/                   Pipeline d'accessibilité (paquet Python)
-├── ingestion/hcp/profile_hcp.py Profilage local du classeur HCP
-├── ingestion/osm/extract_osm.py Extraction OSM routes / écoles / santé
-├── ingestion/services/merge_official.py Listes officielles (Chefchaouen) + OSM ailleurs
-├── app/                         Application : API FastAPI (api/) + interface MapLibre (web/)
-├── tests/                       Tests du pipeline (pytest)
-├── config.yaml                  Paramètres du pipeline
-├── docs/                        Documentation détaillée par mission
-├── _archive/                    Anciens essais, gardés en local (non versionnés)
-├── docker-compose.yml           Base PostgreSQL/PostGIS locale
-├── .env.example                 Modèle des identifiants locaux (copier en .env)
-└── requirements.txt             Dépendances Python
-```
+Ce README présente le projet et son fonctionnement. Le **rapport final** détaillera la méthode, les résultats et leurs limites. La **présentation de soutenance** illustrera le parcours d’analyse à partir d’un cas. Ces deux livrables sont en préparation.
 
-## Installation
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-git clone --depth 1 https://github.com/zkousama/morocco-communes.git data/external/morocco-communes
-```
-
-Les exemples de reproduction utilisent `data/raw/population/`. Dans cette copie, passer le classeur local de `data/confidential/` au script via `--xlsx`.
-
-## Documentation
-
-- Mission 1 (population, douars, limites administratives) : [docs/README_member1.md](docs/README_member1.md)
-- Contrôles qualité : [data/processed/qa_report.md](data/processed/qa_report.md)
+<details>
+<summary>Reproduction technique · PostGIS, contrôles des itinéraires et préparation des sources</summary>
 
 ## Base PostgreSQL / PostGIS (Docker)
 
@@ -111,7 +147,7 @@ python -m rifaccess.route_samples     # options --service health, --n, --seed, -
 - L'emprise d'étude est l'union des polygones de `real.study_area` (`data/processed/communes.gpkg`). Le rectangle `study_bbox` ne sert qu'au mode synthétique : il ne couvre pas toute la province.
 - Routes et établissements attendus dans `data/raw/osm/roads.gpkg` et `facilities.gpkg` (Missions 2 et 3). Sans eux, le mode real s'arrête avec la liste des fichiers manquants. `crs_work` reste à confirmer.
 - Lire `data/analytics/quality_report.csv` et `graph_connected_components` dans `run_metadata.json` avant toute analyse (le routage suppose des routes « nodées »).
-- Avant tout push : vérifier `git status`, ne jamais faire `git add -f` sur `data/`. Les sorties dérivées ne se publient qu'avec l'accord de la source.
+- Avant tout push : vérifier `git status`, ne jamais faire `git add -f` sur `data/`. Publier les résultats préparés en conservant les fichiers sources bruts hors du dépôt.
 
 ## Extraction OSM (routes, écoles, santé)
 
@@ -135,18 +171,6 @@ python ingestion/services/merge_official.py      # -> data/raw/services/faciliti
 
 Dans la province couverte (toutes ses communes, urbaines comprises), les établissements OSM sont remplacés par les listes officielles ; ailleurs, OSM est gardé. Colonnes `source` (`official` / `osm`) et `geoloc_status` (`confirme`, `probable`, `approximatif` = position du lieu OSM du douar cité, `osm_unverified`). Les établissements officiels « non trouvé » ne sont pas placés (comptés dans le `.json`). Limite : deux niveaux de données coexistent ; les douars voisins de Chefchaouen peuvent avoir pour établissement le plus proche un établissement officiel alors que ceux de leur propre province viennent d'OSM.
 
-## Application RifAccess (carte et aide à la décision)
-
-```bash
-python -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000  # depuis la racine, environnement activé
-```
-
-API FastAPI (`app/api/`) + interface MapLibre GL JS sans étape de build (`app/web/`). Pages : **Carte** (territoire Région → Province → Commune → Douar, couches écoles / santé / douars / routes / limites, fiche douar avec distances déclarées HCP et calculées, itinéraire réseau, comparaison), **Vue régionale** (indicateurs par commune), **Accessibilité** (seuil, vol d'oiseau ou réseau, liste des douars les moins bien desservis), **Résilience** (fermeture simulée d'un tronçon, recalcul réel des distances, itinéraire alternatif), **Données** (qualité, anomalies, sources). **Simulation** et **Optimisation** : écrans présents, marqués « Non disponible » (aucun chiffre de démonstration).
-
-- L’API lit les indicateurs de la dernière exécution sur disque. Le moteur de résilience (`rifaccess/resilience.py`) se construit en arrière-plan au démarrage. `/api/meta` indique son état et le mode du calcul chargé.
-- Le RAI Proxy reste un indicateur territorial (non officiel) ; il n'y a pas de score par douar.
-- Fonds de carte Esri (gris foncé / clair, imagerie, relief) ; serveur local (`127.0.0.1`).
-
 ## Profilage du classeur HCP (local)
 
 ```bash
@@ -154,3 +178,5 @@ python ingestion/hcp/profile_hcp.py data/raw/population/<classeur>.xlsx
 ```
 
 Écrit `docs/hcp_data_profile.generated.md` (ignoré par Git) : feuilles, ligne d'en-tête détectée (hypothèse à vérifier), colonnes, types, nuls, doublons, lignes de total, clés candidates, colonnes évoquant des coordonnées, SHA-256 du fichier. **Aucune valeur de cellule** par défaut (`--examples N` pour en ajouter). Le classeur n'est jamais modifié. Relire le rapport avant de le partager : noms de colonnes et totaux y figurent.
+
+</details>

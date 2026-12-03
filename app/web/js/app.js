@@ -390,7 +390,7 @@ function renderToolbar() {
           <p class="meta" style="margin:8px 0 0">L'indicateur se choisit dans la couche « Accessibilité ».</p></div></div>
       <button class="btn ghost" id="resetBtn" title="Réinitialiser les filtres"><i data-lucide="rotate-ccw"></i>Réinitialiser</button>`;
   } else if (P === "regionale") {
-    h = `<div class="tb-title"><i data-lucide="layout-dashboard"></i>Vue d'ensemble</div><span class="meta">${DATA.meta.run.data_mode === "SYNTHETIQUE" ? "Démonstration" : "RGPH 2024"} · ${DATA.meta.region.n_provinces} provinces</span><div class="grow"></div>
+    h = `<div class="tb-title"><i data-lucide="layout-dashboard"></i>Vue d'ensemble</div><span class="meta">${DATA.meta.run.data_mode === "SYNTHETIQUE" ? "Démonstration" : "RGPH 2024"} · ${DATA.meta.region.n_provinces} ${DATA.meta.region.n_provinces === 1 ? "province ou préfecture" : "provinces et préfectures"}</span><div class="grow"></div>
       <span class="field">Indicateur</span><div class="seg" id="regInd">${Object.entries(REGION_IND).map(([k, v]) => `<button data-v="${k}" class="${k === state.regionInd ? "on" : ""}">${v.label.replace("Accessibilité à l'", "").replace("Accessibilité à la ", "").replace("Proximité du réseau routier", "Route").replace("Population des douars", "Population").replace("Couverture des données", "Couverture").replace(/^./, (c) => c.toUpperCase())}</button>`).join("")}</div>
       <span class="sep"></span>${territorySelects(false)}`;
   } else if (P === "accessibilite") {
@@ -676,7 +676,7 @@ function accessPanel() {
   const top = [...far].sort((a, b) => b.v - a.v).slice(0, 5);
   const head = `<div class="t"><h2>Au-delà de ${fmt(t, 1)} km</h2><div class="sub">${INDICATORS[ind].label} · ${esc(state.commune ? communeProps(state.commune)?.name : state.province || (DATA.meta.run.dataset === "tanger-assilah" ? "Tanger-Assilah" : "région TTA"))}</div></div>`;
   const body = `<div class="pair"><div class="stat"><small>Douars concernés</small><b>${fmt(far.length)}</b><div class="note">sur ${fmt(rows.length)} localisés</div></div>
-      <div class="stat"><small>Population concernée</small><b>${fmt(popFar)}</b><div class="note">${fmt(100 * popFar / Math.max(popAll, 1), 1)} % des douars localisés</div></div></div>
+      <div class="stat"><small>Population concernée</small><b>${fmt(popFar)}</b><div class="note">${fmt(100 * popFar / Math.max(popAll, 1), 1)} % de la population des douars localisés</div></div></div>
     <div class="rows">${row("sigma", "Distance médiane (tous les douars)", kmv(median(rows.map((x) => x.v)), 2))}${row("circle-help", "Sans distance calculée", fmt(none.length))}</div>
     <div><div class="sec-title">Les 5 douars les moins bien desservis</div><div class="mini-list">${top.map((x, i) => `<button data-k="${x.k}"><span class="rank">${i + 1}</span><span class="nm"><span class="ar">${esc(x.n)}</span><small>${esc(x.c)} · ${fmt(x.pop)} hab.</small></span><span class="val">${fmt(x.v, 1)} km</span></button>`).join("") || '<span class="meta">Aucun douar au-delà du seuil.</span>'}</div></div>`;
   return ctxShell(head, body, `<button class="btn block" id="allRes" ${far.length ? "" : "disabled"}><i data-lucide="table"></i>Voir tous les résultats (${fmt(far.length)})</button>`);
