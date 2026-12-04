@@ -130,9 +130,10 @@ function addLayers() {
   src("province-pts", { type: "FeatureCollection", features: DATA.provinces.features.map((f) => ({ type: "Feature", properties: { province: f.properties.province }, geometry: { type: "Point", coordinates: [f.properties.lx, f.properties.ly] } })) });
   src("communes", DATA.communes, { promoteId: "code" }); src("roads", DATA.roads || EMPTY, { promoteId: "i" });   // routes : chargées après le premier affichage
   src("douars", DATA.douars, { promoteId: "k" });
+  src("scenario-facilities", DATA.facilities);
   src("edu", facilities("school"), { cluster: true, clusterMaxZoom: 11, clusterRadius: 46 });
   src("hea", facilities("health"), { cluster: true, clusterMaxZoom: 11, clusterRadius: 46 });
-  for (const s of ["sel", "path", "res-closed", "res-route", "res-aff"]) src(s, EMPTY);
+  for (const s of ["sel", "path", "res-closed", "res-route", "res-aff", "proposal"]) src(s, EMPTY);
   const L = (def, before) => map.addLayer(def, before);
 
   L({ id: "communes-fill", type: "fill", source: "communes", layout: { visibility: "none" }, paint: { "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.92, 0.78] } });
@@ -173,8 +174,19 @@ function addLayers() {
     L({ id: `${sid}-pt`, type: "symbol", source: sid, filter: ["!", ["has", "point_count"]], layout: { "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.7, 14, 1.05],
       "icon-image": sid === "edu" ? "ic-school" : ["match", ["get", "g"], "hopital", "ic-hosp", "dispensaire", "ic-disp", "ic-centre"] } });
   }
+  L({ id: "scenario-facilities", source: "scenario-facilities", type: "symbol",
+    layout: {visibility: "none", "icon-image": ["match", ["get", "t"], "school", "ic-school",
+      ["match", ["get", "g"], "hopital", "ic-hosp", "dispensaire", "ic-disp", "ic-centre"]],
+      "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 8, 0.42, 12, 0.85]} });
+  L({ id: "scenario-population", source: "douars", type: "symbol",
+    layout: {visibility: "none", "text-font": ["Open Sans Semibold"],
+      "text-field": ["case", ["==", ["get", "pop"], null], "Population inconnue", ["concat", ["to-string", ["get", "pop"]], " hab."]],
+      "text-size": 11, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.85},
+    paint: {"text-color": "#192d50", "text-halo-color": "#fff", "text-halo-width": 1.8} });
   L({ id: "sel-halo", type: "circle", source: "sel", paint: { "circle-radius": 15, "circle-color": "#ffffff" } });
   L({ id: "sel", type: "circle", source: "sel", paint: { "circle-radius": 10, "circle-color": "#d9ff50", "circle-stroke-color": "#193bcb", "circle-stroke-width": 3 } });
+  L({id: "proposal-line", type: "line", source: "proposal", filter: ["==", "$type", "LineString"], paint: {"line-color": "#7637ca", "line-width": 4, "line-dasharray": [2, 1]}});
+  L({id: "proposal-points", type: "circle", source: "proposal", filter: ["==", "$type", "Point"], paint: {"circle-color": "#7637ca", "circle-radius": 6, "circle-stroke-color": "#fff", "circle-stroke-width": 2}});
   bindMapEvents(); setBase(state.basemap); applyLayers();
 }
 function facilities(t) {
@@ -195,6 +207,8 @@ function applyLayers() {
   const P = state.page, L = state.layers, S = L.sub;
   const vis = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   const onMap = P !== "donnees";
+  const scenario = P === "simulation" || P === "resilience";
+  vis("scenario-population", scenario); vis("scenario-facilities", scenario);
   // limites
   vis("provinces-line", L.limits && S.provinces); vis("province-labels", L.limits && S.provinces && P !== "resilience");
   vis("communes-line", (L.limits && S.communes) || P === "regionale"); map.setLayerZoomRange("communes-line", P === "regionale" || state.province ? 0 : 8.6, 24);
@@ -209,7 +223,7 @@ function applyLayers() {
     map.setFilter("communes-missing", ["==", ["get", c.prop], null]);
   }
   // routes : grises en résilience (réseau non concerné), hiérarchisées ailleurs
-  const showRoads = (L.roads || P === "resilience") && P !== "regionale";
+  const showRoads = (L.roads || P === "resilience" || P === "simulation") && P !== "regionale";
   const grey = P === "resilience";
   vis("roads-major", showRoads && (S.roads.major || grey)); vis("roads-major-case", showRoads && (S.roads.major || grey));
   vis("roads-secondary", showRoads && (S.roads.secondary || grey)); vis("roads-tertiary", showRoads && (S.roads.tertiary || grey));
@@ -219,6 +233,7 @@ function applyLayers() {
   map.setLayerZoomRange("roads-hit", grey ? 7 : 11, 24); map.setLayerZoomRange("roads-local", grey ? 9.5 : 11, 24);
   vis("roads-hit", showRoads); vis("sel-road", onMap);
   ["res-closed", "res-route-before", "res-route-after", "res-aff"].forEach((id) => vis(id, P === "resilience"));
+  vis("proposal-line", P === "simulation"); vis("proposal-points", P === "simulation");
   vis("path", P === "carte");
   // équipements
   const showEdu = (P === "carte" && L.edu) || (P === "accessibilite" && state.access.service === "school");
@@ -228,7 +243,7 @@ function applyLayers() {
   vis("edu-cl", showEdu && clusters); vis("edu-cn", showEdu && clusters); vis("edu-pt", showEdu);
   vis("hea-cl", showHea && clusters); vis("hea-cn", showHea && clusters); vis("hea-pt", showHea);
   // douars : progressifs sur la carte, analytiques ailleurs
-  const showD = (P === "carte" && L.douars) || P === "accessibilite";
+  const showD = scenario || (P === "carte" && L.douars) || P === "accessibilite";
   vis("douars", showD);
   map.setLayerZoomRange("douars", P === "carte" && DATA.douars.features.length > 500 ? 8.4 : 0, 24);
   if (P === "accessibilite") {
@@ -238,8 +253,8 @@ function applyLayers() {
     map.setPaintProperty("douars", "circle-opacity", ["case", ["==", ["get", ind], null], 1, [">", ["get", ind], state.access.threshold], 1, 0.16]);
     map.setPaintProperty("douars", "circle-stroke-color", ["case", ["==", ["get", ind], null], "#ffffff", "#1b1203"]);
   } else {
-    map.setFilter("douars", douarFilter());
-    map.setPaintProperty("douars", "circle-color", L.access ? stepColor(state.indicator, INDICATORS[state.indicator].stops) : "#ffffff");
+    map.setFilter("douars", scenario ? null : douarFilter());
+    map.setPaintProperty("douars", "circle-color", !scenario && L.access ? stepColor(state.indicator, INDICATORS[state.indicator].stops) : "#ffffff");
     map.setPaintProperty("douars", "circle-opacity", 1); map.setPaintProperty("douars", "circle-stroke-color", "#193bcb");
   }
   updateSurface(); renderLegend();
@@ -251,8 +266,8 @@ function bindMapEvents() {
     map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; popup.remove(); });
   };
   hover("douars", (p) => `<b class="ar">${esc(p.n)}</b>${esc(p.c)} · ${fmt(p.pop)} hab.${state.page === "accessibilite" ? `<br>${INDICATORS[accessInd()].label} : ${p[accessInd()] ?? "—"} km` : ""}`);
-  for (const id of ["edu-pt", "hea-pt"]) hover(id, (p) => `<b>${esc(p.n || "(sans nom)")}</b>${esc(SUB[p.t === "school" ? "edu" : "health"][p.g] || "")}${p.com ? " · " + esc(p.com) : ""}`);
-  hover("res-aff", (p) => `<b class="ar">${esc(p.n)}</b>${p.lost ? "Perd l'accès" : `${p.before_km} → ${p.after_km} km`}`);
+  for (const id of ["edu-pt", "hea-pt", "scenario-facilities"]) hover(id, (p) => `<b>${esc(p.n || "(sans nom)")}</b>${p.t === "school" ? "Éducation" : "Santé"} · ${esc(SUB[p.t === "school" ? "edu" : "health"][p.g] || "")}${p.com ? " · " + esc(p.com) : ""}`);
+  hover("res-aff", (p) => `<b class="ar">${esc(p.n)}</b>${fmt(p.pop)} hab. · ${p.lost ? "Perd l'accès" : `${p.before_km} → ${p.after_km} km`}`);
   let hovered = null;
   map.on("mousemove", "communes-fill", (e) => {
     const p = e.features[0].properties, c = REGION_IND[state.regionInd];
@@ -265,7 +280,9 @@ function bindMapEvents() {
   map.on("mousemove", "roads-hit", () => { if (!map.queryRenderedFeatures({ layers: ["douars"] }).length) map.getCanvas().style.cursor = "pointer"; });
   map.on("mouseleave", "roads-hit", () => (map.getCanvas().style.cursor = ""));
   map.on("click", (e) => {
-    const layers = ["res-aff", "douars", "edu-pt", "hea-pt", "edu-cl", "hea-cl", "communes-fill", "roads-hit"].filter((l) => map.getLayer(l) && map.getLayoutProperty(l, "visibility") !== "none");
+    if (state.page === "simulation") return pickProposalPoint(e.lngLat);
+    const targets = state.page === "resilience" ? ["res-aff", "roads-hit"] : ["douars", "edu-pt", "hea-pt", "edu-cl", "hea-cl", "communes-fill", "roads-hit"];
+    const layers = targets.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, "visibility") !== "none");
     const hit = map.queryRenderedFeatures(e.point, { layers });
     if (!hit.length) return;
     const f = hit[0], id = f.layer.id, p = f.properties;
@@ -407,10 +424,15 @@ function renderToolbar() {
       <div class="seg" id="resSvc"><button data-v="health" class="${r.service === "health" ? "on" : ""}">Santé</button><button data-v="school" class="${r.service === "school" ? "on" : ""}">Éducation</button></div>
       <button class="btn primary" id="runRes" ${!sg || r.busy || DATA.meta.engine !== "prêt" ? "disabled" : ""}><i data-lucide="${r.busy ? "loader" : "play"}"></i>${r.busy ? "Calcul…" : "Simuler la fermeture"}</button>
       <button class="btn ghost" id="resetRes" ${!sg ? "disabled" : ""}><i data-lucide="rotate-ccw"></i>Réinitialiser</button>`;
-  } else if (P === "simulation" || P === "optimisation") {
-    const sim = P === "simulation";
-    h = `<div class="tb-title"><i data-lucide="${sim ? "git-branch-plus" : "target"}"></i>${sim ? "Simulation d'infrastructures" : "Optimisation des investissements"}</div><span class="sep"></span>
-      ${(sim ? ["Définir l'intervention", "Placer sur la carte", "Calculer et comparer"] : ["Objectif", "Contraintes", "Interventions recommandées"]).map((s, i) => `<span class="badge"><b>${i + 1}</b> ${s}</span>`).join("")}
+  } else if (P === "simulation") {
+    const disabled = proposal.busy ? "disabled" : "";
+    h = `<div class="tb-title">Liaison proposée</div><label>Service <select id="simService" ${disabled}><option value="health">Santé</option><option value="school" ${proposal.service === "school" ? "selected" : ""}>Éducation</option></select></label>
+      <label>Seuil <select id="simThreshold" ${disabled}>${[2,3,5,10].map(k => `<option value="${k}" ${k === proposal.threshold ? "selected" : ""}>${k} km</option>`).join("")}</select></label>
+      <button id="simRun" class="btn primary" ${proposal.points.length !== 2 || proposal.busy || DATA.meta.engine !== "prêt" ? "disabled" : ""}>${proposal.busy ? "Calcul…" : "Calculer l’effet"}</button>
+      <button id="simReset" class="btn ghost" ${proposal.points.length ? "" : "disabled"}>Replacer les points</button>`;
+  } else if (P === "optimisation") {
+    h = `<div class="tb-title"><i data-lucide="target"></i>Optimisation des investissements</div><span class="sep"></span>
+      ${["Objectif", "Contraintes", "Interventions recommandées"].map((s, i) => `<span class="badge"><b>${i + 1}</b> ${s}</span>`).join("")}
       <div class="grow"></div><span class="badge warn"><i data-lucide="lock"></i>Module non disponible</span>`;
   } else if (P === "donnees") {
     h = `<div class="tb-title"><i data-lucide="database"></i>Données & méthodologie</div><span class="meta">Sources, couverture, validation, anomalies</span>`;
@@ -427,6 +449,9 @@ function renderToolbar() {
   $$("#methSeg button", el).forEach((b) => b.onclick = () => { if (b.disabled) return; state.access.method = b.dataset.v; renderToolbar(); applyLayers(); renderSide(); });
   on("#thr", "input", (e) => { state.access.threshold = +e.target.value; $("#thrV").textContent = fmt(state.access.threshold, 1) + " km"; applyLayers(); renderSide(); });
   $$("#resSvc button", el).forEach((b) => b.onclick = () => { state.res.service = b.dataset.v; renderToolbar(); if (state.res.result) renderSide(); });
+  on("#simRun", "click", calculateProposal);
+  on("#simReset", "click", () => { proposal = {...proposal, points: [], result: null, error: null, busy: false}; drawProposal(); renderToolbar(); renderSide(); });
+  for (const [id, field] of [["#simService", "service"], ["#simThreshold", "threshold"]]) on(id, "change", e => { proposal[field] = field === "threshold" ? Number(e.target.value) : e.target.value; proposal.result = null; proposal.error = null; drawProposal(); renderSide(); });
   on("#runRes", "click", runResilience);
   on("#resetRes", "click", () => { state.res = { ...state.res, segment: null, result: null, douar: null }; clearResilience(); map.setFilter("sel-road", ["==", ["get", "i"], -1]); renderToolbar(); renderSide(); });
 }
@@ -497,6 +522,7 @@ function renderLegend() {
   let h = "";
   if (P === "regionale") { const c = REGION_IND[state.regionInd]; h = `<h5>${c.label}</h5>${ramp(c.stops, c.unit, c.ramp)}<div class="li"><span class="missing-swatch"></span>Donnée indisponible</div>`; }
   else if (P === "accessibilite") { const c = INDICATORS[accessInd()]; h = `<h5>${c.label}</h5>${ramp(c.stops, c.unit)}<div class="li">Au-delà de ${fmt(state.access.threshold, 1)} km : opaques ; en deçà : atténués</div><div class="li"><span class="dot" style="background:#7f8a9e"></span>sans distance calculée</div>${fac(state.access.service === "school", state.access.service === "health")}`; }
+  else if (P === "simulation") h = `<h5>Simulation</h5><div class="li"><span class="line-s" style="border-color:#7637ca;border-top-style:dashed"></span>Liaison proposée</div>`;
   else if (P === "resilience") h = `<h5>Résilience</h5><div class="li"><span class="line-s" style="border-color:#ef4444"></span>Tronçon fermé (simulation)</div><div class="li"><span class="dot" style="background:#f97316"></span>Douar dont la distance augmente</div><div class="li"><span class="dot" style="background:#ef4444"></span>Douar qui perd l'accès</div><div class="li"><span class="line-s" style="border-color:#f8fafc"></span>Itinéraire actuel</div><div class="li"><span class="line-s" style="border-color:#193bcb;border-top-style:dashed"></span>Itinéraire alternatif</div><div class="li"><span class="line-s" style="border-color:#cbd5e1"></span>Réseau non concerné</div>`;
   else if (P === "carte") {
     if (L.access) { const c = INDICATORS[state.indicator]; h += `<h5>${c.label}${L.surface && ["s", "h"].includes(state.indicator) ? " (douars et surface)" : ""}</h5>${ramp(c.stops, c.unit)}<div class="li"><span class="dot" style="background:#7f8a9e"></span>sans distance calculée</div><div style="height:6px"></div>`; }
@@ -504,6 +530,9 @@ function renderLegend() {
     h += fac(L.edu, L.health);
     if (L.roads) h += `<div class="li"><span class="line-s" style="border-color:#ffa94d"></span>Route principale</div><div class="li"><span class="line-s" style="border-color:#ffd166"></span>Route régionale</div>`;
     if (L.limits) h += `<div class="li"><span class="line-s" style="border-color:#f8fafc"></span>Région · provinces</div>`;
+  }
+  if (P === "resilience" || P === "simulation") {
+    h += '<div class="li"><span class="dot" style="background:#fff;border-color:#193bcb"></span>Douar · population en habitants</div>' + fac(true, true);
   }
   el.innerHTML = h;
 }
@@ -521,6 +550,57 @@ function ctxShell(head, body, foot = "") {
 const closeBtn = '<button class="icon-btn close" id="ctxClose" aria-label="Fermer le panneau"><i data-lucide="x"></i></button>';
 const row = (ic, k, v) => `<div class="row"><i data-lucide="${ic}"></i><span class="k">${k}</span><span class="v">${v}</span></div>`;
 
+let proposal = {points: [], service: "health", threshold: 5, result: null, busy: false};
+
+function drawProposal() {
+  const points = proposal.result?.endpoints || proposal.points;
+  const features = points.map(coordinates => ({type: "Feature", properties: {}, geometry: {type: "Point", coordinates}}));
+  if (points.length === 2) features.push({type: "Feature", properties: {}, geometry: {type: "LineString", coordinates: points}});
+  map.getSource("proposal").setData({type: "FeatureCollection", features});
+}
+
+function pickProposalPoint(lngLat) {
+  if (proposal.busy || proposal.points.length === 2) return;
+  proposal.points.push(lngLat.toArray());
+  drawProposal(); renderToolbar(); renderSide();
+}
+
+async function calculateProposal() {
+  const current = proposal;
+  current.busy = true; current.error = null; renderToolbar(); renderSide();
+  try {
+    current.result = await api("/simulation/road", {method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({endpoints: current.points, service: current.service, threshold_km: current.threshold})});
+  } catch (e) { current.error = e.message; }
+  current.busy = false;
+  if (proposal === current && state.page === "simulation") { drawProposal(); renderToolbar(); renderSide(); }
+}
+
+function proposalPanel() {
+  const r = proposal.result;
+  const head = '<div class="t"><h2>Nouvelle liaison routière</h2></div>';
+  const note = '<p class="meta">Liaison droite à double sens, raccordée au réseau uniquement aux deux extrémités. Le relief et le coût de construction restent à étudier.</p>';
+  if (!r) {
+    const prompt = ["Zoomez sur le réseau et cliquez au départ de la liaison.", "Cliquez sur la route à rejoindre.", "Choisissez le service et le seuil puis lancez le calcul."][proposal.points.length];
+    return ctxShell(head, '<p role="status">' + esc(proposal.error || (proposal.busy ? "Calcul des distances…" : DATA.meta.engine === "prêt" ? prompt : "Moteur réseau : " + DATA.meta.engine)) + '</p>' + note);
+  }
+  const names = new Map(DATA.douars.features.map(f => [f.properties.k, f.properties.n]));
+  const detail = r.changes.map(d => '<tr><td>' + esc(names.get(d.key) || d.key) + '</td><td>' +
+    (d.before_m === null ? "Sans trajet" : fmt(d.before_m / 1000, 2)) + '</td><td>' + fmt(d.after_m / 1000, 2) + '</td></tr>').join("");
+  const counts = group => fmt(group.douars) + " douars · " + fmt(group.population) + " hab.";
+  return ctxShell(head, '<div class="rows">' +
+    row("route", "Longueur proposée", kmv(r.length_m / 1000, 2)) +
+    row("trending-down", "Trajet raccourci", counts(r.shorter)) +
+    row("link", "Premier trajet disponible", counts(r.connected)) +
+    row("users", "À portée avant", counts(r.within_before)) +
+    row("users", "À portée après", counts(r.within_after)) +
+    row("target", "Nouvellement à portée", counts(r.crossed)) + '</div><p class="meta">Seuil de ' +
+    fmt(r.threshold_m / 1000, 1) + ' km · ' + (proposal.service === "school" ? "éducation" : "santé") +
+    '. Écart entre clic et sommet routier : ' + r.snap_offsets_m.map(m => fmt(m) + " m").join(" / ") + '.</p>' +
+    (detail ? '<details><summary>Distances par douar</summary><table class="tbl"><tr><th>Douar</th><th>Avant (km)</th><th>Après (km)</th></tr>' + detail + '</table></details>' :
+    '<p>Cette liaison ne modifie aucun trajet vers le service choisi.</p>') + note);
+}
+
 function renderSide() {
   const P = state.page, s = state.selected, el = $("#ctx");
   if (P === "donnees") return setCtx(false);
@@ -534,13 +614,12 @@ function renderSide() {
   if (P === "carte") return setCtx(false);
   setCtx(true);
   if (P === "regionale") el.innerHTML = regionalPanel();
+  else if (P === "simulation") el.innerHTML = proposalPanel();
   else if (P === "accessibilite") el.innerHTML = accessPanel();
   else if (P === "resilience") { if (!state.res.result) return setCtx(false); el.innerHTML = resiliencePanel(); }
-  else el.innerHTML = ctxShell(`<div class="t"><h2>Module non disponible</h2><div class="sub">${P === "simulation" ? "Simulation d'infrastructures" : "Optimisation des investissements"}</div></div>`,
+  else el.innerHTML = ctxShell(`<div class="t"><h2>Module non disponible</h2><div class="sub">Optimisation des investissements</div></div>`,
     `<div class="note-box sim">Aucun moteur de calcul n'est encore branché : rien n'est affiché plutôt que des résultats fictifs.</div>
-     <div class="steps">${(P === "simulation"
-      ? [["Définir une intervention", "Nouvelle liaison routière, amélioration d'un segment, nouvel établissement (hypothèses explicites)."], ["Sélectionner l'emplacement", "Deux points sur la carte ou un segment existant ; tracé violet en pointillés."], ["Calculer et comparer", "Population bénéficiaire, douars concernés, réduction des distances, longueur ; comparaison avant / après."]]
-      : [["Objectif principal", "Santé, éducation, isolement ou réduction des distances."], ["Contraintes", "Longueur maximale, relief — sans budget en dirhams faute de coûts fiables."], ["Interventions recommandées", "Gains estimés sans double comptage et justification de chaque choix."]])
+     <div class="steps">${[["Objectif principal", "Santé, éducation, isolement ou réduction des distances."], ["Contraintes", "Longueur maximale, relief — sans budget en dirhams faute de coûts fiables."], ["Interventions recommandées", "Gains estimés sans double comptage et justification de chaque choix."]]
       .map(([t, d], i) => `<div class="step"><span class="n">${i + 1}</span><div><b>${t}</b><div class="meta">${d}</div></div></div>`).join("")}</div>
      <p class="meta">Base disponible : le moteur réseau de la page Résilience (recalcul exact des distances).</p>`);
   icons(); bindCtx();
@@ -819,6 +898,7 @@ function route() {
     a.classList.toggle("active", active);
     if (active) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
+  if (state.page === "simulation") drawProposal();
   $("#navMobile").value = state.page;
   $("#dataPage").hidden = state.page !== "donnees"; $("#mapwrap").style.visibility = state.page === "donnees" ? "hidden" : "visible";
   if (state.page !== "carte" && state.page !== "accessibilite" && state.selected?.type !== "commune") state.selected = null;
@@ -895,6 +975,6 @@ icons();
 async function pollEngine() {
   const m = await api("/meta"); DATA.meta.engine = m.engine; const s = $("#engSt"); if (s) s.textContent = m.engine;
   if (m.engine === "en préparation") return setTimeout(pollEngine, 3000);
-  if (state.page === "resilience") renderToolbar();
+  if (["resilience", "simulation"].includes(state.page)) { renderToolbar(); renderSide(); }
   if (state.selected?.type === "douar") renderSide();
 }

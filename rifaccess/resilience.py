@@ -47,9 +47,12 @@ class ResilienceEngine:
             self.fac[t] = (node[ok], off[ok], np.asarray(f["facility_id"])[ok])
         self.baseline = {t: self.distances(t) for t in self.fac}
 
-    def _matrix(self, closed=()):
+    def _matrix(self, closed=(), link=None):
         keep = ~np.isin(self.seg, list(closed)) if len(closed) else np.ones(len(self.seg), bool)
         a, b, w = self.a[keep], self.b[keep], self.w[keep]
+        if link is not None:
+            start, end, length = link
+            a, b, w = np.r_[a, min(start, end)], np.r_[b, max(start, end)], np.r_[w, length]
         if len(a) == 0:
             return a, b, w
         order = np.lexsort((w, b, a))                     # plusieurs tronçons sur la même arête : garder le plus court
@@ -57,9 +60,9 @@ class ResilienceEngine:
         first = np.r_[True, (a[1:] != a[:-1]) | (b[1:] != b[:-1])]
         return a[first], b[first], w[first]
 
-    def distances(self, service, closed=()):
+    def distances(self, service, closed=(), link=None):
         """Renvoie dict : dist_m (NaN si pas de distance), facility (id), status, pred, src, base_offset."""
-        a, b, w = self._matrix(closed)
+        a, b, w = self._matrix(closed, link)
         nodes, offs, ids = self.fac[service]
         k = len(nodes)
         rows = np.r_[a, np.arange(self.n, self.n + k)]
@@ -91,6 +94,38 @@ class ResilienceEngine:
             pts.append(self.node_xy[node])
             node = pred[node]
         return np.array(pts)
+
+    def propose_link(self, endpoints, service, threshold_m):
+        """Ajoute une liaison droite entre deux sommets pour ce calcul uniquement."""
+        offsets, nodes = self._tree.query(endpoints)
+        if any(offsets > self.tol):
+            raise ValueError("Une extrémité est trop éloignée du réseau éligible. Rapprochez-la d’une route.")
+        if nodes[0] == nodes[1]:
+            raise ValueError("Les deux points correspondent au même sommet routier.")
+        xy = self.node_xy[nodes]
+        length = float(np.linalg.norm(xy[1] - xy[0]))
+        before = self.baseline[service]["dist_m"]
+        after = self.distances(service, link=(*nodes, length))["dist_m"]
+        shorter = np.isfinite(before) & (after < before - 1e-6)
+        connected = ~np.isfinite(before) & np.isfinite(after)
+        # Les raccordements virtuels de longueur nulle portent un poids de 1e-9 m.
+        inclusive_limit = threshold_m + 1e-7
+        within_before = before <= inclusive_limit
+        within_after = after <= inclusive_limit
+        crossed = within_after & ~within_before
+
+        def counts(mask):
+            return {"douars": int(mask.sum()), "population": int(np.nansum(self.population[mask]))}
+
+        changes = []
+        for i in np.flatnonzero(shorter | connected | crossed):
+            changes.append({"key": self.douar_keys[i],
+                            "before_m": float(before[i]) if np.isfinite(before[i]) else None,
+                            "after_m": float(after[i])})
+        return {"length_m": length, "endpoints_xy": xy.tolist(), "snap_offsets_m": offsets.tolist(),
+                "threshold_m": threshold_m, "shorter": counts(shorter), "connected": counts(connected),
+                "within_before": counts(within_before), "within_after": counts(within_after),
+                "crossed": counts(crossed), "changes": changes}
 
     def close(self, closed):
         """Simule la fermeture des tronçons (indices) et compare à la situation de référence."""

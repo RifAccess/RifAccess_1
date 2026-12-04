@@ -69,9 +69,19 @@ FastAPI sert l’interface et l’API sur le même port. Aucun build npm n’est
 2. **Accessibilité.** Choisir **Éducation**, **Réseau routier** et **5 km**. Avec toutes les communes sélectionnées, le panneau indique **51 douars** et **17 691 habitants**, soit **19,8 % de la population localisée**. Changer de commune modifie aussi le dénominateur.
 3. **Fiche douar.** Ouvrir **بني حكيم** à Dar Chaoui. Le panneau donne **12,51 km** vers une école et **26,20 km** vers un établissement de santé. **Analyser un itinéraire** demande les chemins au serveur. Le bleu correspond à l’école et le rouge aux soins.
 4. **Résilience.** Sélectionner un tronçon éligible et simuler sa fermeture. Lire séparément le nombre de douars dont le trajet s’allonge et le nombre qui perdent tout chemin vers le service. Un tronçon peut fermer sans affecter les plus courts chemins étudiés.
-5. **Données.** Consulter les sources, les anomalies et la couverture avant d’interpréter une différence entre communes. **Simulation** et **Optimisation** sont des écrans réservés à des développements futurs.
+5. **Données.** Consulter les sources, les anomalies et la couverture avant d’interpréter une différence entre communes. **Optimisation** reste à développer.
 
 ![Analyse réelle des douars situés à plus de cinq kilomètres d’une école par la route](../docs/images/accessibilite.png)
+
+## Tester une liaison routière proposée
+
+Sur les cartes **Simulation** et **Résilience**, les douars sont accompagnés de leur population en habitants. Zoomez pour séparer les libellés et les pictogrammes des écoles et des établissements de santé. Survolez un point pour afficher ses détails. Un clic conserve sa fonction de placement ou de sélection du tronçon.
+
+Ouvrir **Simulation**, zoomer et cliquer sur le départ puis sur la route à rejoindre. Choisir **Santé** ou **Éducation**, sélectionner un seuil et appuyer sur **Calculer l’effet**. La carte affiche le segment entre les deux sommets retenus. Le panneau précise l’écart entre chaque clic et son sommet et donne les distances avant et après par douar concerné.
+
+Le moteur ajoute une liaison droite à double sens à une copie logique du graphe pour cette requête. Seules les extrémités créent une connexion. Les raccordements des douars et des services restent ceux de référence. Les deux extrémités doivent rejoindre des sommets distincts dans la tolérance de raccordement du jeu actif. La comparaison porte sur tout le jeu chargé. Un trajet raccourci, un premier trajet disponible et un passage sous le seuil décrivent des effets différents ; leurs populations peuvent se recouper.
+
+`POST /api/simulation/road` reçoit deux couples longitude/latitude dans `endpoints`, un `service` (`school` ou `health`) et un `threshold_km`. Le serveur renvoie les sommets retenus en coordonnées géographiques, les distances en mètres et les effectifs. Le calcul est indépendant pour chaque demande et utilise les distances non arrondies.
 
 ## De la requête au chiffre affiché
 

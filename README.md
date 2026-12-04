@@ -110,7 +110,7 @@ Pour reprendre **l’interface ou l’API**, commencer par le [guide de l’appl
 
 ## État du projet et livrables
 
-Le pilote de Tanger-Assilah et les cinq écrans décrits ci-dessus sont réalisés. La prochaine étape de validation porte sur un échantillon de trajets et d’établissements. L’extension aux autres provinces dépend de la disponibilité des coordonnées et des données routières et de services sur chaque territoire. Les modules **Simulation** et **Optimisation** sont prévus pour une phase ultérieure.
+Le pilote de Tanger-Assilah et les cinq écrans décrits ci-dessus sont réalisés. La prochaine étape de validation porte sur un échantillon de trajets et d’établissements. L’extension aux autres provinces dépend de la disponibilité des coordonnées et des données routières et de services sur chaque territoire. **Simulation** permet également de tester une liaison entre deux sommets routiers. **Optimisation** reste à développer.
 
 Ce README présente le projet et son fonctionnement. Le **rapport final** détaillera la méthode, les résultats et leurs limites. La **présentation de soutenance** illustrera le parcours d’analyse à partir d’un cas. Ces deux livrables sont en préparation.
 
@@ -206,7 +206,8 @@ RifAccess/
 | Accessibilité | Service (éducation, santé, route), méthode (vol d'oiseau / réseau), seuil ; douars au-delà du seuil, population concernée, 5 pires douars, table paginée |
 | Résilience | Fermeture simulée d'un tronçon : population affectée, douars déconnectés, allongement, itinéraire alternatif par douar |
 | Données | Couverture, anomalies (paginées), sources, méthodologie, contrôles du pipeline |
-| Simulation, Optimisation | Étapes présentées, **non calculées** (aucun résultat fictif) |
+| Simulation | Proposition de liaison routière, distances avant/après et habitants nouvellement à portée du service choisi |
+| Optimisation | Module prévu pour une phase ultérieure |
 
 Fonds : imagerie et cartes Esri, relief et vue 3D AWS Terrain Tiles. Serveur local (`127.0.0.1`).
 
