@@ -66,3 +66,20 @@ def test_baseline_matches_pipeline(tmp_path):
         got = pd.Series(eng.baseline[t]["dist_m"], index=dd["douar_key"])
         np.testing.assert_allclose(got.values, ref["network_distance_m"].values, rtol=0, atol=1e-6, equal_nan=True)
         assert list(eng.baseline[t]["status"]) == list(ref["network_status"])
+
+def test_proposed_link_crosses_threshold_without_changing_baseline():
+    roads = gpd.GeoDataFrame(geometry=[LineString([(0, 0), (500, 500), (1000, 0)])], crs=CRS)
+    douars = gpd.GeoDataFrame({"douar_key": ["D"], "population": [80]}, geometry=[Point(0, 0)], crs=CRS)
+    facilities = gpd.GeoDataFrame({"facility_id": ["S", "H"], "facility_type": ["school", "health"]},
+                                  geometry=[Point(1000, 0), Point(0, 0)], crs=CRS)
+    eng = ResilienceEngine(roads, douars, facilities, 100)
+    ends = [(0, 2), (1000, 0)]
+    report = eng.propose_link(ends, "school", 1000)
+    assert report["crossed"] == report["shorter"] == {"douars": 1, "population": 80}
+    np.testing.assert_allclose(report["changes"][0]["after_m"], 1000, rtol=0, atol=1e-7)
+    assert report["snap_offsets_m"] == [2, 0]
+    assert eng.propose_link(ends, "health", 1000)["changes"] == []
+    assert eng.baseline["school"]["dist_m"][0] > 1400
+    for invalid in [[(0, 0), (1, 0)], [(10000, 0), (0, 0)]]:
+        with np.testing.assert_raises(ValueError):
+            eng.propose_link(invalid, "school", 1000)

@@ -12,6 +12,7 @@ import threading
 import zlib
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 import geopandas as gpd
 import numpy as np
@@ -21,7 +22,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pyproj import Transformer
 
 from rifaccess.resilience import ResilienceEngine
@@ -408,6 +409,30 @@ def surface_png(service: str):
 
 
 # ---------------------------------------------------------------- résilience
+class RoadProposal(BaseModel):
+    endpoints: tuple[tuple[float, float], tuple[float, float]]
+    service: Literal["school", "health"]
+    threshold_km: float = Field(default=5, gt=0, le=100)
+
+
+@app.post("/api/simulation/road")
+def simulate_road(body: RoadProposal):
+    eng = ENGINE["engine"]
+    if eng is None:
+        raise HTTPException(503, "Le moteur réseau est en préparation ou indisponible.")
+    points = np.asarray(body.endpoints)
+    if not np.isfinite(points).all() or (np.abs(points) > [180, 90]).any():
+        raise HTTPException(422, "Coordonnées géographiques invalides.")
+    projection = Transformer.from_crs("EPSG:4326", S.cfg["crs_work"], always_xy=True)
+    x, y = projection.transform(*points.T)
+    try:
+        result = eng.propose_link(np.column_stack([x, y]), body.service, body.threshold_km * 1000)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    result["endpoints"] = to_wgs84(result.pop("endpoints_xy"))
+    return result
+
+
 class Closure(BaseModel):
     segments: list[int]
     service: str = "health"
