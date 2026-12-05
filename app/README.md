@@ -63,13 +63,51 @@ Pour l’exécution de référence du 30 novembre 2026, attendre `tanger-assilah
 
 FastAPI sert l’interface et l’API sur le même port. Aucun build npm n’est nécessaire. PostGIS est facultatif pour consulter le tableau de bord. Les bibliothèques cartographiques et les fonds de carte utilisent une connexion Internet.
 
-## Parcours de lecture sur le pilote réel
+## Guide des fonctionnalités
 
-1. **Vue régionale.** Choisir **Éducation**. La carte colore les communes selon la distance médiane par le réseau vers une école. Dar Chaoui atteint **8,2 km**. Le panneau agrège les douars du territoire sélectionné.
-2. **Accessibilité.** Choisir **Éducation**, **Réseau routier** et **5 km**. Avec toutes les communes sélectionnées, le panneau indique **51 douars** et **17 691 habitants**, soit **19,8 % de la population localisée**. Changer de commune modifie aussi le dénominateur.
-3. **Fiche douar.** Ouvrir **بني حكيم** à Dar Chaoui. Le panneau donne **12,51 km** vers une école et **26,20 km** vers un établissement de santé. **Analyser un itinéraire** demande les chemins au serveur. Le bleu correspond à l’école et le rouge aux soins.
-4. **Résilience.** Sélectionner un tronçon éligible et simuler sa fermeture. Lire séparément le nombre de douars dont le trajet s’allonge et le nombre qui perdent tout chemin vers le service. Un tronçon peut fermer sans affecter les plus courts chemins étudiés.
-5. **Données.** Consulter les sources, les anomalies et la couverture avant d’interpréter une différence entre communes. **Optimisation** reste à développer.
+| Si vous cherchez à… | Écran à ouvrir |
+| --- | --- |
+| Comparer les communes selon l’éducation, la santé, les routes ou la population | [Vue régionale](#vue-régionale) |
+| Retrouver un douar, un établissement ou un tronçon et ouvrir sa fiche | [Carte](#carte) |
+| Compter les douars et les habitants au-delà d’une distance choisie | [Accessibilité](#accessibilité) |
+| Mesurer le gain d’une nouvelle liaison entre deux points du réseau | [Simulation](#tester-une-liaison-routière-proposée) |
+| Mesurer les conséquences de la fermeture d’une route existante | [Résilience](#résilience) |
+| Vérifier la couverture, les anomalies et les sources des résultats | [Données](#données) |
+
+**Optimisation** figure également dans la navigation. L’écran présente le principe d’un futur classement des investissements. Le module est indiqué « non disponible ».
+
+### Vue régionale
+
+Les quatre compteurs en tête d’écran décrivent le **jeu chargé** : population des douars, nombre de douars recensés, RAI Proxy à 2 km et couverture géographique pondérée par la population. Ils donnent un repère pour interpréter les sélections sur la carte.
+
+Choisir **Éducation**, **Santé**, **Route**, **Population** ou **Couverture** pour changer la couleur des communes et le classement du panneau latéral. Pour l’école et les soins, la couleur représente la médiane des distances routières des douars localisés. Pour la route, elle représente la distance directe médiane à une voie éligible. Lire la légende après chaque changement : les unités et les classes varient selon l’indicateur.
+
+Cliquer sur une commune, sur une ligne du classement ou sur une barre provinciale pour cadrer le territoire. **Retour à la région** rétablit la vue d’ensemble. Sur le pilote, sélectionner **Éducation**, puis **Dar Chaoui**, permet de retrouver sa médiane communale de **8,2 km**.
+
+### Carte
+
+**Trouver un lieu.** Utiliser les listes province et commune pour cadrer la carte. La recherche propose des douars dès deux caractères à partir d’un nom de douar, d’un nom de commune ou d’un code HCP. Les suggestions affichent le territoire pour distinguer les homonymes. Ouvrir une suggestion affiche sa fiche.
+
+**Composer la carte.** Ouvrir **Couches**, puis les options d’une couche pour choisir les catégories d’écoles, de services de santé ou de routes. Les routes locales et les pistes deviennent plus lisibles en zoomant. La taille des points des douars varie avec leur population. Un clic sur un groupe d’établissements rapproche la vue pour les distinguer.
+
+**Filtrer les douars.** Dans **Filtres avancés**, régler la population minimale et la distance au-delà de laquelle examiner les douars. L’indicateur de distance se choisit dans **Couches → Accessibilité**. Pour visualiser une estimation entre les points habités, activer **Surface continue** avec la distance réseau vers l’école ou la santé, puis ajuster son opacité. La couleur d’une cellule représente une distance estimée ; les populations sont rattachées aux douars. **Réinitialiser** permet de repartir des filtres par défaut.
+
+| Objet sélectionné | Informations et actions |
+| --- | --- |
+| **Douar → Accès** | Consulter population, ménages, distance directe à la voie éligible et distances routières vers les services. Déplier la comparaison avec les distances déclarées par le HCP lorsqu’elles existent. Afficher les services à proximité ou choisir **Analyser un itinéraire** pour tracer les chemins vers l’école (bleu) et les soins (rouge). |
+| **Douar → Détails** | Lire le code, la fraction, le type d’habitat, la position et sa provenance. Les ratios de détour école et santé permettent d’examiner l’écart entre distance réseau et distance directe. |
+| **École ou établissement de santé** | Lire sa catégorie, sa source et son statut de localisation. Voir combien de douars ont cet établissement comme destination la plus proche par le réseau, ainsi que leur population cumulée. Cette population décrit une desserte modélisée ; la fréquentation et la capacité d’accueil nécessitent d’autres données. |
+| **Tronçon routier** | Consulter référence OSM, catégorie, longueur, revêtement renseigné et inclusion dans le réseau de calcul. **Simuler sa fermeture** transfère un tronçon éligible à l’écran Résilience. |
+
+**Se repérer.** Les fonds **Standard**, **Satellite** et **Relief**, le zoom, la vue inclinée en 3D et le plein écran servent à inspecter un lieu. Les paramètres permettent d’afficher les noms, d’atténuer l’extérieur de la région et d’afficher la carte de situation. Le bouton d’accueil recentre la carte. Sur petit écran, la liste en haut remplace les onglets et la barre d’outils peut défiler horizontalement.
+
+### Accessibilité
+
+1. Choisir **Éducation**, **Santé** ou **Route**, puis filtrer éventuellement par province et commune. Pour l’école et les soins, comparer **Vol d’oiseau** et **Réseau routier**. Pour **Route**, la mesure disponible est la distance directe à la voie éligible la plus proche.
+2. Déplacer le **seuil de 0,5 à 30 km**, par pas de 0,5 km. Les points au-delà du seuil ressortent sur la carte. Le panneau donne leur nombre, leur population, la médiane des distances et l’effectif sans distance calculée.
+3. Examiner les cinq douars les plus éloignés parmi ceux au-delà du seuil. **Voir tous les résultats** ouvre la liste paginée, triable par population ou par distance. Sélectionner une ligne pour ouvrir la fiche du douar.
+
+Sur le pilote entier, **Éducation → Réseau routier → 5 km** donne **51 douars et 17 691 habitants**. Le pourcentage affiché, **19,8 %**, se rapporte à la population localisée du territoire sélectionné. Dans la fiche de **بني حكيم** à Dar Chaoui, les trajets atteignent **12,51 km** vers une école et **26,20 km** vers les soins.
 
 ![Analyse réelle des douars situés à plus de cinq kilomètres d’une école par la route](../docs/images/accessibilite.png)
 
@@ -82,6 +120,44 @@ Ouvrir **Simulation**, zoomer et cliquer sur le départ puis sur la route à rej
 Le moteur ajoute une liaison droite à double sens à une copie logique du graphe pour cette requête. Seules les extrémités créent une connexion. Les raccordements des douars et des services restent ceux de référence. Les deux extrémités doivent rejoindre des sommets distincts dans la tolérance de raccordement du jeu actif. La comparaison porte sur tout le jeu chargé. Un trajet raccourci, un premier trajet disponible et un passage sous le seuil décrivent des effets différents ; leurs populations peuvent se recouper.
 
 `POST /api/simulation/road` reçoit deux couples longitude/latitude dans `endpoints`, un `service` (`school` ou `health`) et un `threshold_km`. Le serveur renvoie les sommets retenus en coordonnées géographiques, les distances en mètres et les effectifs. Le calcul est indépendant pour chaque demande et utilise les distances non arrondies.
+
+Dans la barre d’outils, les seuils proposés sont **2, 3, 5 et 10 km**. Pour comparer les deux services sur la même liaison, conserver les points, changer le service et relancer le calcul. **Distances par douar** détaille les parcours modifiés en kilomètres avant et après intervention. **Replacer les points** efface la proposition et permet de tester un autre tracé.
+
+### Résilience
+
+1. Cliquer sur un tronçon éligible dans **Résilience**, ou utiliser **Simuler sa fermeture** depuis la fiche du tronçon dans **Carte**. Les symboles des douars, des écoles et des soins aident à situer le tronçon dans son environnement.
+2. Choisir **Santé** ou **Éducation**, puis **Simuler la fermeture**. Le moteur retire le tronçon pour ce calcul. Pour changer de service suivi, sélectionner le service et relancer le calcul.
+3. Lire **Population affectée**, **Douars déconnectés** et **Allongement moyen**. La population affectée comprend les douars dont le trajet s’allonge et ceux qui perdent tout chemin vers le service. L’allongement moyen concerne les douars disposant encore d’un trajet plus long.
+4. Sélectionner un douar affecté dans la liste ou sur la carte pour comparer le chemin de référence et le chemin alternatif lorsqu’il existe. La légende distingue tronçon fermé, détour et perte d’accès. **Réinitialiser** efface la sélection et le résultat à l’écran.
+
+Les itinéraires alternatifs dépendent de la dernière fermeture traitée par le serveur. Si plusieurs personnes utilisent la même instance, une autre fermeture peut remplacer ce scénario avant la consultation du détail.
+
+### Données
+
+| Onglet | Comment l’utiliser |
+| --- | --- |
+| **Couverture** | Comparer les douars recensés et géolocalisés, les coordonnées officielles ou validées, les positions manquantes et la couverture pondérée. Examiner la répartition des points par statut et par source, ainsi que les établissements par catégorie et provenance. |
+| **Anomalies** | Parcourir les signaux de qualité : point partagé, éloignement de la fraction, sortie d’emprise ou écart à la commune déclarée. Cliquer sur une ligne ouvre la fiche dans **Carte**. Pour examiner les deux écarts du pilote HCP, conserver **Toutes les sources** et choisir **Hors commune déclarée**. |
+| **Sources** | Retrouver les producteurs, dates et indications de licence, les fournisseurs de fonds cartographiques, le mode de données, la date du calcul et le système de coordonnées. |
+| **Méthodologie** | Relire les définitions des distances, du RAI Proxy et de la surface d’accessibilité. La table des contrôles indique le statut et le nombre de cas signalés pour chaque vérification du pipeline. |
+
+## Tests sur le pilote de Tanger-Assilah
+
+### Simulation · Une liaison améliore-t-elle l’accès à l’école ?
+
+Dans **Simulation**, choisir **Éducation** et un seuil de **5 km**. La liaison testée relie les sommets proches de `(−5,78403 ; 35,62181)` et `(−5,79282 ; 35,65754)` (longitude, latitude). Après les deux clics, sélectionner **Calculer l’effet**. La ligne violette indique la liaison hypothétique de **4,04 km**. Les cercles portent la population des douars et les pictogrammes bleus situent les écoles.
+
+![Simulation à Tanger-Assilah : liaison proposée en violet et comparaison de l’accès à l’école avant et après son ajout](../docs/images/simulation-liaison.png)
+
+**Résultat vérifié.** Le trajet scolaire raccourcit pour **3 douars (1 161 habitants)**. Parmi eux, **2 douars (520 habitants)** entrent dans le rayon de desserte de 5 km par la route. La population à portée de l’école passe de **71 655 à 72 175 habitants**. Le troisième douar bénéficie d’un trajet plus court qui reste supérieur au seuil.
+
+### Résilience · Que se passe-t-il si la piste ferme à Al Manzla ?
+
+Dans **Résilience**, choisir **Santé**, zoomer près de `(−5,83678 ; 35,50140)` et sélectionner la piste OSM `way/733538829`. Cliquer sur **Simuler la fermeture**. La carte montre en rouge le tronçon fermé et le douar affecté à son extrémité.
+
+![Résilience à Al Manzla : piste fermée en rouge et panneau indiquant un douar déconnecté de 60 habitants](../docs/images/resilience-coupure.png)
+
+**Résultat vérifié.** Pour **1 douar de 60 habitants**, le modèle ne trouve plus de chemin vers un établissement de santé. Le panneau indique **« Itinéraire alternatif : Aucun »**. Il s’agit de l’effet de la fermeture hypothétique sur le réseau cartographié.
 
 ## De la requête au chiffre affiché
 
