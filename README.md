@@ -96,6 +96,10 @@ Lancer les tests :
 pytest -q
 ```
 
+### Déployer sur Vercel
+
+Importer le dépôt dans Vercel, sans autre réglage. `pyproject.toml` indique le point d'entrée FastAPI et les dépendances de l'application ; pendant le build, `scripts/vercel_build.py` télécharge les limites communales et recalcule les indicateurs avec les commandes ci-dessus, en un peu plus d'une minute. Au premier appel, le moteur de scénarios se prépare en une dizaine de secondes.
+
 ## Données
 
 | Données | Source | Licence |
