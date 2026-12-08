@@ -29,7 +29,6 @@ XY_Douars*
 /data/staging/
 /data/core/
 /data/analytics/
-/data/synthetic/
 *.duckdb
 *.gpkg-wal
 *.gpkg-shm

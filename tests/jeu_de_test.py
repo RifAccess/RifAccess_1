@@ -1,15 +1,18 @@
-"""Génération de données FICTIVES pour développer le pipeline.
+"""Jeu de test FICTIF, réservé aux tests unitaires (tests/).
 
-Rien ici ne représente le terrain réel : positions, populations et routes sont
-tirées au hasard. Les sorties ne doivent jamais être présentées comme des résultats.
-Des défauts de qualité sont injectés volontairement pour exercer les contrôles.
+Le pipeline et l'application ne savent pas le produire ni le charger : ils ne lisent que
+les fichiers réels déclarés dans config.yaml. Positions, populations et routes sont tirées
+au hasard ; des défauts de qualité sont injectés volontairement pour exercer les contrôles.
 """
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import geopandas as gpd
+import yaml
 from shapely.geometry import LineString, Point
 
-SYN_NOTICE = "DONNÉES SYNTHÉTIQUES — aucun résultat réel"
+from rifaccess.config import load_config
 
 
 def _jittered_grid(rng, nx, ny, spacing, jitter, origin):
@@ -23,7 +26,7 @@ def _jittered_grid(rng, nx, ny, spacing, jitter, origin):
     return nodes
 
 
-def generate(cfg, out_dir, seed=42, n_douars=60):
+def generate(cfg, out_dir, seed=42, n_douars=60, id_prefix="SYN-D"):
     """Écrit douars.csv, roads.gpkg, facilities.gpkg dans out_dir (EPSG:4326)."""
     rng = np.random.default_rng(seed)
     crs_w, crs_g = cfg["crs_work"], cfg["crs_geo"]
@@ -69,7 +72,7 @@ def generate(cfg, out_dir, seed=42, n_douars=60):
     xs = rng.uniform(minx - 1500, maxx + 1500, n_douars)
     ys = rng.uniform(miny - 1500, maxy + 1500, n_douars)
     douars = gpd.GeoDataFrame(
-        {"douar_id": [f"SYN-D{idx:03d}" for idx in range(n_douars)],
+        {"douar_id": [f"{id_prefix}{idx:03d}" for idx in range(n_douars)],
          "name": [f"Douar fictif {idx}" for idx in range(n_douars)],
          "population": rng.integers(40, 900, n_douars).astype("float"),
          "geometry": [Point(x, y) for x, y in zip(xs, ys)]}, crs=crs_w).to_crs(crs_g)
@@ -96,10 +99,23 @@ def generate(cfg, out_dir, seed=42, n_douars=60):
                          "geometry": Point(x + rng.normal(0, 150), y + rng.normal(0, 150))})
     facilities = gpd.GeoDataFrame(fac_rows, crs=crs_w)
 
-    from pathlib import Path
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     d.to_csv(out / "douars.csv", index=False)
     roads.to_crs(crs_g).to_file(out / "roads.gpkg", driver="GPKG")
     facilities.to_crs(crs_g).to_file(out / "facilities.gpkg", driver="GPKG")
     return {"douars": out / "douars.csv", "roads": out / "roads.gpkg", "facilities": out / "facilities.gpkg"}
+
+
+def write_config(tmp_path, seed=1, **overrides):
+    """Génère le jeu de test dans tmp_path/entrees et écrit une configuration qui le lit
+    comme n'importe quelle source (douars_source: csv). Les sorties restent dans tmp_path."""
+    cfg = {k: v for k, v in load_config().items() if k != "_root"}
+    files = generate(cfg, Path(tmp_path) / "entrees", seed=seed, id_prefix=overrides.pop("id_prefix", "SYN-D"))
+    cfg["paths"] = {k: str(Path(tmp_path) / k) for k in cfg["paths"]}
+    cfg["real"] = {**cfg["real"], "study_area": None, "douars_source": "csv", "douars_csv": str(files["douars"]),
+                   "roads": str(files["roads"]), "facilities": str(files["facilities"])}
+    cfg.update(overrides)
+    cp = Path(tmp_path) / "config.yaml"
+    cp.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    return cp

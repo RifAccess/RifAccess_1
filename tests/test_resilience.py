@@ -2,12 +2,13 @@
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-import yaml
 from shapely.geometry import LineString, Point
 
 from rifaccess.config import load_config
 from rifaccess.pipeline import run
 from rifaccess.resilience import ResilienceEngine
+
+from jeu_de_test import write_config
 
 CRS = "EPSG:32630"
 
@@ -48,12 +49,10 @@ def test_closing_everything_disconnects():
 
 
 def test_baseline_matches_pipeline(tmp_path):
-    """Sans fermeture, le moteur retrouve exactement les distances réseau du pipeline (synthétique)."""
-    cfg = {k: v for k, v in load_config().items() if k != "_root"}
-    cfg.update(data_mode="synthetic", paths={k: str(tmp_path / k) for k in cfg["paths"]})
-    cp = tmp_path / "config.yaml"
-    cp.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
-    res = run(cp, seed=1)
+    """Sans fermeture, le moteur retrouve exactement les distances réseau du pipeline (jeu de test)."""
+    cp = write_config(tmp_path, seed=1)
+    cfg = load_config(cp)
+    res = run(cp)
     core = tmp_path / "core_dir"
     dd = gpd.read_file(core / "dim_douar.gpkg")
     dd = dd[dd["analysable"].astype(bool)]

@@ -1,12 +1,10 @@
-# RifAccess — configuration du pipeline
-# Tous les paramètres analytiques ci-dessous sont des HYPOTHÈSES DE TRAVAIL,
-# pas des normes officielles. À confirmer après la phase de découverte des données.
-
-data_mode: synthetic        # synthetic | real
+# RifAccess — configuration du pipeline (données réelles uniquement)
+# Les paramètres analytiques ci-dessous sont des HYPOTHÈSES DE TRAVAIL documentées,
+# pas des normes officielles.
 
 crs_geo: EPSG:4326
 crs_work: EPSG:32630        # UTM 30N (zone -6°/0°) ; région TTA de -6,24° à -3,80° : l'ouest (Larache, Asilah) déborde légèrement, distorsion très faible
-study_bbox: [-5.60, 34.90, -4.90, 35.40]   # rectangle de repli (mode synthetic, ou si real.study_area est vide) ; ne couvre PAS la zone d'étude
+study_bbox: [-6.30, 34.45, -3.75, 35.95]   # rectangle de repli si real.study_area est vide (emprise de la région TTA)
 
 snap_tolerance_m: 3000      # distance max douar/établissement -> route pour être raccordé au graphe
 detour_min_straight_m: 500  # ratio de détour non calculé sous cette distance directe (instable) ; gap_m reste fourni
@@ -18,12 +16,11 @@ rai_thresholds_m: [1000, 2000, 3000]                 # série de sensibilité ; 
 service_thresholds_m: {school: 3000, health: 5000}   # paramètres d'analyse, PAS des normes
 
 paths:
-  synthetic_dir: data/synthetic
   staging_dir: data/staging
   core_dir: data/core
   analytics_dir: data/analytics
 
-# Utilisé uniquement si data_mode: real. Ces fichiers restent en local (voir .gitignore).
+# Entrées. Les fichiers bruts restent en local (voir .gitignore) ; data/README.md explique comment les préparer.
 real:
   study_area: data/processed/communes.gpkg   # emprise = union des communes de la Mission 1 (remplace study_bbox)
   douars_source: mission1   # mission1 (sorties de scripts/01) | csv (fichier unique, ex. coordonnées reçues)
@@ -34,7 +31,7 @@ real:
     # (revue QGIS à faire). Pour une analyse prudente : [confirmed, probable].
     accepted_match_status: [confirmed, probable, approximate]
     # Coordonnées officielles (confidentielles, en local dans data/raw/confidential/).
-    # csv: null -> points candidats Mission 1 (données de test). Renseigné -> remplace TOUS les points ;
+    # csv: null -> points candidats Mission 1 (OpenStreetMap / GeoNames). Renseigné -> remplace TOUS les points ;
     # un douar absent du fichier n'a pas de point (pas de repli sur le point candidat).
     official_coordinates:
       csv: null                 # ex. data/raw/confidential/douars_coordinates.csv

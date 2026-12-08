@@ -1,34 +1,35 @@
-@font-face { font-family:"Open Sans";src:url("./fonts/open-sans-400.woff") format("woff");font-weight:400;font-display:swap }
-@font-face { font-family:"Open Sans";src:url("./fonts/open-sans-600.woff") format("woff");font-weight:600;font-display:swap }
-@font-face { font-family:"Open Sans";src:url("./fonts/open-sans-700.woff") format("woff");font-weight:700;font-display:swap }
+/* RifAccess — jetons de marque. Polices hébergées localement (IBM Plex, SIL OFL 1.1). */
+@font-face { font-family: "IBM Plex Sans"; src: url("./fonts/ibm-plex-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("./fonts/ibm-plex-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("./fonts/ibm-plex-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("./fonts/ibm-plex-sans-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("./fonts/ibm-plex-sans-arabic-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans Arabic"; src: url("./fonts/ibm-plex-sans-arabic-600.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
 :root {
-  --ra-cobalt: #193bcb;
-  --ra-citron: #d9ff50;
-  --ra-givre: #f8faff;
-  --ra-pervenche: #aab9f2;
-  --ra-texte: #17233d;
-  --ra-secondaire: #485771;
+  /* neutres : encre et papier */
+  --ra-encre: #17191c;
+  --ra-encre-2: #26292d;
+  --ra-papier: #f5f3ee;
+  --ra-sable: #ede9e1;
   --ra-surface: #ffffff;
-  --ra-bord: #d5dfee;
-  --ra-action: var(--ra-cobalt);
-  --ra-sur-action: var(--ra-givre);
-  --ra-selection: var(--ra-citron);
-  --ra-focus: var(--ra-cobalt);
-  --ra-rai-1: #e4ebff;
-  --ra-rai-2: #adbeff;
-  --ra-rai-3: #728fff;
-  --ra-rai-4: #4261db;
-  --ra-rai-5: #233e9e;
-  --ra-sans: "Open Sans", system-ui, sans-serif;
-  --ra-titre: 2rem;
-  --ra-section: 1.25rem;
-  --ra-corps: 1rem;
-  --ra-legende: .8125rem;
-  --ra-espace-1: .25rem;
-  --ra-espace-2: .5rem;
-  --ra-espace-3: .75rem;
-  --ra-espace-4: 1rem;
-  --ra-espace-6: 1.5rem;
-  --ra-espace-8: 2rem;
-  --ra-rayon: .5rem;
+  --ra-trait: #dedad1;
+  --ra-texte: #1c1e21;
+  --ra-secondaire: #5d6168;
+  /* accent unique : l'argile du Rif */
+  --ra-argile: #c2522d;
+  --ra-argile-fonce: #9e3f1f;
+  --ra-argile-clair: #f4e2d8;
+  /* services */
+  --ra-education: #4f46a0;
+  --ra-sante: #0e7c6b;
+  --ra-alerte: #b42318;
+  --ra-attention: #94600a;
+  /* distance : du proche (sable) au lointain (lie-de-vin) */
+  --ra-dist-1: #fbefd5;
+  --ra-dist-2: #f2c88b;
+  --ra-dist-3: #e0894f;
+  --ra-dist-4: #b9473a;
+  --ra-dist-5: #6e2234;
+  --ra-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --ra-arabe: "IBM Plex Sans Arabic", "IBM Plex Sans", sans-serif;
 }

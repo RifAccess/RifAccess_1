@@ -1,0 +1,3 @@
+Glyphes de carte (format PBF de MapLibre) pour la police Open Sans Semibold.
+Source : https://github.com/openmaptiles/fonts (branche gh-pages), Open Sans © Google, Apache License 2.0.
+Plages fournies : latin (0-255, 256-511) et ponctuation générale (8192-8447).

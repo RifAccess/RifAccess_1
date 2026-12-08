@@ -1,11 +1,10 @@
-"""Exercise the dashboard with pipeline outputs lacking optional real-data fields."""
+"""Routes de l'API sur un jeu de test fictif passé par le pipeline (aucun fichier de data/ n'est lu)."""
 import gzip
 import json
 
 import geopandas as gpd
 import pandas as pd
 import pytest
-import yaml
 from fastapi.encoders import jsonable_encoder
 from shapely.geometry import box
 
@@ -13,23 +12,28 @@ from app.api import main, store
 from rifaccess.config import load_config
 from rifaccess.pipeline import run
 
+from jeu_de_test import write_config
+
+COMMUNE = "0130100"
+
 
 @pytest.fixture
-def synthetic_store(tmp_path, monkeypatch):
-    cfg = {k: v for k, v in load_config().items() if k != "_root"}
-    cfg.update(data_mode="synthetic", paths={
-        k: str(tmp_path / "data" / k.removesuffix("_dir")) for k in cfg["paths"]})
-    cp = tmp_path / "config.yaml"
-    cp.write_text(yaml.safe_dump(cfg), encoding="utf-8")
-    run(cp, seed=42)
+def test_store(tmp_path, monkeypatch):
+    # codes à 13 chiffres de la forme HCP : la commune se lit dans le préfixe, comme pour les vrais douars
+    cp = write_config(tmp_path, seed=42, id_prefix=COMMUNE + "101",
+                      paths={k: str(tmp_path / "data" / k.removesuffix("_dir")) for k in
+                             ("staging_dir", "core_dir", "analytics_dir")})
+    cfg = load_config(cp)
+    run(cp)
+    ids = pd.read_csv(tmp_path / "entrees" / "douars.csv", dtype={"douar_id": str})["douar_id"].drop_duplicates()
 
     processed = tmp_path / "data" / "processed"
     processed.mkdir()
-    pd.DataFrame({"douar_id": ["0130100101001"], "commune_code_7": ["0130100"],
-                  "province_ar": ["شفشاون"], "cercle_ar": ["Cercle"]}).to_csv(processed / "douars.csv", index=False)
-    pd.DataFrame({"douar_id": ["0130100101001"], "dist_paved_road_km": [1]}).to_csv(
+    pd.DataFrame({"douar_id": ids, "commune_code_7": COMMUNE,
+                  "province_ar": "شفشاون", "cercle_ar": "Cercle"}).to_csv(processed / "douars.csv", index=False)
+    pd.DataFrame({"douar_id": ids.iloc[:1], "dist_paved_road_km": [1]}).to_csv(
         processed / "hcp_declared_distances.csv", index=False)
-    boundaries = gpd.GeoDataFrame({"commune_code_7": ["0130100"], "commune_ar": ["Commune"],
+    boundaries = gpd.GeoDataFrame({"commune_code_7": [COMMUNE], "commune_ar": ["Commune"],
                                   "name_osm_latin": ["Commune"], "area_km2": [100]},
                                  geometry=[box(*cfg["study_bbox"])], crs="EPSG:4326")
     boundaries.to_file(processed / "communes.gpkg", driver="GPKG")
@@ -56,15 +60,15 @@ def payload(value):
     return json.loads(json.dumps(jsonable_encoder(value), allow_nan=False))
 
 
-def test_synthetic_dashboard_routes(synthetic_store):
-    s = synthetic_store
-    assert payload(main.meta())["run"]["data_mode"] == "SYNTHETIQUE"
+def test_dashboard_routes(test_store):
+    s = test_store
+    assert payload(main.meta())["run"]["data_mode"] == "REEL"
     for endpoint in (main.summary, main.region, main.communes, main.provinces,
                      main.douars, main.facilities, main.roads, main.quality):
         payload(endpoint())
     payload(main.search("fictif"))
     assert len(payload(main.facilities())["features"]) == 12
-    assert all(f["properties"]["src"] == "synthetic" for f in payload(main.facilities())["features"])
+    assert all(f["properties"]["src"] == "osm" for f in payload(main.facilities())["features"])
     located = s.douars[s.douars.analysable.astype(bool)]
     assert (located["province"] == "Chefchaouen").all()
     assert (located["commune_code_7"] == "0130100").all()
@@ -72,9 +76,10 @@ def test_synthetic_dashboard_routes(synthetic_store):
     commune = payload(main.communes())["features"][0]["properties"]
     assert commune["n_located"] == len(located)
     assert commune["school_med_km"] == payload(main.meta())["region"]["school"]["median_net_km"]
-    assert s.douars.loc[s.douars.douar_key == "SYN-D005", "commune_code_7"].isna().all()
-    within = s.douars.geometry.within(s.communes.geometry.iloc[0])
-    assert s.douars["commune_code_7"].notna().equals(within)
+    # la commune se lit dans le code HCP, y compris pour le douar sans coordonnées (jamais placé)
+    assert (s.douars["commune_code_7"] == COMMUNE).all()
+    no_xy = s.douars[s.douars.douar_key == COMMUNE + "101005"]
+    assert len(no_xy) == 1 and not bool(no_xy["analysable"].iloc[0]) and no_xy.geometry.isna().all()
     for key in s.douars["douar_key"]:
         detail = payload(main.douar(key))
         assert detail["households"] is None
@@ -85,7 +90,7 @@ def test_synthetic_dashboard_routes(synthetic_store):
         assert payload(main.road(int(i)))["name"] is None
 
 
-def test_existing_facility_metadata_is_preserved(synthetic_store):
+def test_existing_facility_metadata_is_preserved(test_store):
     path = store.ROOT / "data" / "core" / "dim_facility.gpkg"
     fac = gpd.read_file(path).assign(category="primaire", source="official", geoloc_status="confirmed")
     fac.to_file(path, driver="GPKG")
