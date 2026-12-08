@@ -1,0 +1,25 @@
+# Déploiement du tableau de bord sur Vercel (runtime Python, FastAPI).
+# Le développement local et le pipeline complet utilisent requirements.txt.
+[project]
+name = "rifaccess"
+version = "1.0.0"
+description = "RifAccess : accès des douars aux routes, aux écoles et aux soins (Tanger-Tétouan-Al Hoceïma)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.110",
+    "geopandas==1.2.0",
+    "networkx>=3.2",
+    "numpy==2.5.4",
+    "pandas==3.1.1",
+    "pyogrio==0.13.0",
+    "pyproj==3.8.0",
+    "pyyaml>=6.0",
+    "scipy>=1.11",
+    "shapely==2.2.0",
+]
+
+[tool.vercel]
+entrypoint = "app.api.main:app"
+
+[tool.vercel.scripts]
+build = "python scripts/vercel_build.py"
