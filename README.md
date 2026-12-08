@@ -100,7 +100,7 @@ python scripts/03_synthese_resultats.py
 python -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Le calcul prend moins d’une minute. Ouvrir ensuite [le tableau de bord](http://127.0.0.1:8000/) ; [les métadonnées](http://127.0.0.1:8000/api/meta) indiquent `run.data_mode = REEL`, 3 017 douars recensés et 2 237 localisés. `pytest -q` lance les tests ; le test PostGIS est sauté sans base.
+L’ensemble prend environ une minute. Ouvrir ensuite [le tableau de bord](http://127.0.0.1:8000/) ; [les métadonnées](http://127.0.0.1:8000/api/meta) indiquent `run.data_mode = REEL`, 3 017 douars recensés et 2 237 localisés. `pytest -q` lance les tests ; le test PostGIS est sauté sans base.
 
 Pour une collecte OpenStreetMap plus récente, `python ingestion/osm/collect_overpass.py --out data/raw/osm/overpass_tta_AAAAMMJJ.json.gz` interroge l’API Overpass tuile par tuile ; `ingestion/osm/extract_osm.py` lit un extrait Geofabrik du Maroc à la place. La reconstruction du registre à partir du classeur HCP, le pilote de Tanger-Assilah sur coordonnées officielles et le dictionnaire des fichiers sont décrits dans le [guide des données](data/README.md).
 
