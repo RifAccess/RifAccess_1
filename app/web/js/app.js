@@ -775,9 +775,9 @@ function accessRows() {
 }
 function accessCaveat() {
   if (state.access.service === "health" && state.province !== "Chefchaouen")
-    return "Hors Chefchaouen, OpenStreetMap ne recense qu'une partie des centres de santé : ces distances sont des majorants. Distance officielle : Vue régionale, indicateur Santé HCP.";
+    return "Hors Chefchaouen, OpenStreetMap ne contient qu'une partie des centres de santé : ces distances sont surestimées. Pour la distance officielle, voir l'indicateur Santé HCP de la vue régionale.";
   if (state.access.service === "school")
-    return "Écoles cartographiées, tous niveaux confondus ; les unités satellites du primaire n'y figurent pas. Distance officielle au primaire : fiche du douar, distances déclarées au RGPH 2024.";
+    return "Écoles de tous niveaux. Les unités satellites du primaire ne sont pas cartographiées : pour le primaire, voir la distance déclarée au RGPH dans la fiche du douar.";
   return "";
 }
 function accessPanel() {
