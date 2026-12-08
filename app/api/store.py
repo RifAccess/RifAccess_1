@@ -50,11 +50,13 @@ class Store:
         outputs = self.cfg["_root"]
         p = data / "processed"
         core, ana = (outputs / self.cfg["paths"][key] for key in ("core_dir", "analytics_dir"))
-        self.meta = json.loads((ana / "run_metadata.json").read_text(encoding="utf-8"))
-        if os.environ.get("RIFACCESS_PUBLIC_DEMO") == "1" and (
-            self.pilot or self.meta.get("data_mode") != "SYNTHETIQUE"
-        ):
-            raise ValueError("La démo publique nécessite les sorties synthétiques standard.")
+        meta_path = ana / "run_metadata.json"
+        if not meta_path.is_file():
+            raise FileNotFoundError(f"Aucun résultat de calcul dans {ana}. Lancer d'abord le pipeline sur les données "
+                                    "réelles (python -m rifaccess.pipeline), voir data/README.md.")
+        self.meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if self.meta.get("data_mode") != "REEL":
+            raise ValueError("Ces résultats ne proviennent pas d'une exécution sur données réelles : relancer le pipeline.")
         if self.pilot and (self.meta["data_mode"], self.meta["coordinates_source"]) != ("REEL", "official_coordinates"):
             raise ValueError("Le pilote exige une exécution réelle avec les coordonnées officielles.")
         self.meta["dataset"] = dataset
@@ -74,29 +76,15 @@ class Store:
                .merge(com[["commune_code_7", "name_osm_latin"]].rename(columns={"name_osm_latin": "commune_latin"}),
                       on="commune_code_7", how="left") \
                .merge(declared, on="douar_id", how="left")
-        # Synthetic/CSV inputs do not carry Mission 1 metadata. Keep unknown
-        # attributes empty rather than inventing administrative or census data.
-        synthetic = self.meta["data_mode"] == "SYNTHETIQUE"
+        # Un fichier de douars au format csv ne porte pas les métadonnées de la Mission 1 :
+        # les attributs absents restent vides plutôt que d'être inventés.
         defaults = {"commune_ar": None, "fraction_ar": None, "douar_type": None,
-                    "households": None, "profile_suppressed": None,
-                    "match_status": "synthetic" if synthetic else "unmatched",
-                    "source_gps": "synthetic" if synthetic else None,
-                    "qa_outside_rough_bbox": None, "qa_shared_point": None,
+                    "households": None, "profile_suppressed": None, "match_status": "unmatched",
+                    "source_gps": None, "qa_outside_rough_bbox": None, "qa_shared_point": None,
                     "qa_far_from_fraction": None, "qa_point_in_declared_commune": None}
         for col, default in defaults.items():
             if col not in dd:
                 dd[col] = default
-        if synthetic:
-            # Demo IDs have no HCP administrative prefix. Locate the generated
-            # points in actual boundaries so regional charts and filters work.
-            # This describes the fictitious points, not real census douars.
-            adm = gpd.sjoin(dd.to_crs(com.crs)[["geometry"]],
-                            com[["commune_code_7", "commune_ar", "name_osm_latin", "province", "geometry"]],
-                            how="left", predicate="within")
-            adm = adm[~adm.index.duplicated()]
-            for target, source in {"commune_code_7": "commune_code_7", "commune_ar": "commune_ar",
-                                   "commune_latin": "name_osm_latin", "province": "province"}.items():
-                dd[target] = adm[source].reindex(dd.index)
         for col in ("commune_code_7", "province", "cercle_ar", "commune_latin", "commune_ar", "fraction_ar", "douar_type"):
             dd[col] = dd[col].astype(object).where(dd[col].notna(), None)
         fa = pd.read_csv(ana / "fact_accessibility.csv", dtype={"douar_key": str})
@@ -138,8 +126,7 @@ class Store:
         self.region = self.communes_all.geometry.union_all()
 
         fac = gpd.read_file(core / "dim_facility.gpkg")
-        for col, default in {"category": None, "source": "synthetic" if synthetic else "unknown",
-                             "geoloc_status": "synthetic" if synthetic else "unknown"}.items():
+        for col, default in {"category": None, "source": "osm", "geoloc_status": "osm_unverified"}.items():
             if col not in fac:
                 fac[col] = default
         if self.pilot:
@@ -205,4 +192,10 @@ class Store:
                       "pop_far": int(loc.loc[v > self.thresholds[s], "population"].sum()),
                       "n_no_distance": int(v.isna().sum())}
         out["road_median_km"] = _num(loc["road_m"].median() / 1000, 2)
+        # Indicateur officiel : distance moyenne déclarée par le HCP (RGPH 2024) à la route goudronnée, par douar.
+        # Tous les douars du périmètre comptent, localisés ou non ; les profils masqués (« X ») sont exclus.
+        known = d[d["dist_paved_road_km"].notna() & d["population"].notna()]
+        pop_known = known["population"].sum()
+        out["hcp_paved_2km_pct"] = _num(100 * known.loc[known["dist_paved_road_km"] <= 2, "population"].sum() / pop_known, 1) if pop_known else None
+        out["hcp_paved_known_pop"] = int(pop_known)
         return out

@@ -61,7 +61,7 @@ Pour l’exécution de référence du 30 novembre 2026, attendre `tanger-assilah
 | `RIFACCESS_DATASET=standard` | Configuration à la racine et dernières sorties des répertoires standard. Lire `run.data_mode` pour connaître leur origine. |
 | Variable absente | Le marqueur local `data/confidential/tanger_assilah_pilot/dashboard.enabled` active le pilote lorsqu’il existe. Sinon, le serveur charge le jeu standard. |
 
-FastAPI sert l’interface et l’API sur le même port. Aucun build npm n’est nécessaire. PostGIS est facultatif pour consulter le tableau de bord. Les bibliothèques cartographiques et les fonds de carte utilisent une connexion Internet.
+FastAPI sert l’interface et l’API sur le même port. Aucun build npm n’est nécessaire. PostGIS est facultatif pour consulter le tableau de bord. MapLibre GL JS, les polices et les glyphes de la carte sont fournis dans `web/vendor/` et `web/branding/` : sans connexion, la carte reste utilisable sur un fond uni. Seuls les fonds Esri et le relief (AWS Terrain Tiles) demandent Internet.
 
 ## Guide des fonctionnalités
 
@@ -74,11 +74,9 @@ FastAPI sert l’interface et l’API sur le même port. Aucun build npm n’est
 | Mesurer les conséquences de la fermeture d’une route existante | [Résilience](#résilience) |
 | Vérifier la couverture, les anomalies et les sources des résultats | [Données](#données) |
 
-**Optimisation** figure également dans la navigation. L’écran présente le principe d’un futur classement des investissements. Le module est indiqué « non disponible ».
-
 ### Vue régionale
 
-Les quatre compteurs en tête d’écran décrivent le **jeu chargé** : population des douars, nombre de douars recensés, RAI Proxy à 2 km et couverture géographique pondérée par la population. Ils donnent un repère pour interpréter les sélections sur la carte.
+Les quatre compteurs en tête d’écran décrivent le **jeu chargé** : population rurale des douars, douars localisés (avec la part de population qu’ils représentent), part de la population à moins de 2 km d’une route goudronnée selon les distances déclarées au RGPH 2024 (la définition du RAI, ODD 9.1.1, appliquée aux données officielles) et RAI proxy calculé sur OpenStreetMap, pistes comprises. L’écart entre les deux derniers montre ce que la seule présence d’une voie ne dit pas. Survoler un compteur affiche sa définition.
 
 Choisir **Éducation**, **Santé**, **Route**, **Population** ou **Couverture** pour changer la couleur des communes et le classement du panneau latéral. Pour l’école et les soins, la couleur représente la médiane des distances routières des douars localisés. Pour la route, elle représente la distance directe médiane à une voie éligible. Lire la légende après chaque changement : les unités et les classes varient selon l’indicateur.
 
@@ -94,12 +92,12 @@ Cliquer sur une commune, sur une ligne du classement ou sur une barre provincial
 
 | Objet sélectionné | Informations et actions |
 | --- | --- |
-| **Douar → Accès** | Consulter population, ménages, distance directe à la voie éligible et distances routières vers les services. Déplier la comparaison avec les distances déclarées par le HCP lorsqu’elles existent. Afficher les services à proximité ou choisir **Analyser un itinéraire** pour tracer les chemins vers l’école (bleu) et les soins (rouge). |
+| **Douar → Accès** | Consulter population, ménages, distance directe à la voie éligible et distances routières vers les services. Déplier la comparaison avec les distances déclarées par le HCP lorsqu’elles existent. Afficher les services à proximité ou choisir **Analyser un itinéraire** pour tracer les chemins vers l’école (violet) et les soins (vert). |
 | **Douar → Détails** | Lire le code, la fraction, le type d’habitat, la position et sa provenance. Les ratios de détour école et santé permettent d’examiner l’écart entre distance réseau et distance directe. |
 | **École ou établissement de santé** | Lire sa catégorie, sa source et son statut de localisation. Voir combien de douars ont cet établissement comme destination la plus proche par le réseau, ainsi que leur population cumulée. Cette population décrit une desserte modélisée ; la fréquentation et la capacité d’accueil nécessitent d’autres données. |
 | **Tronçon routier** | Consulter référence OSM, catégorie, longueur, revêtement renseigné et inclusion dans le réseau de calcul. **Simuler sa fermeture** transfère un tronçon éligible à l’écran Résilience. |
 
-**Se repérer.** Les fonds **Standard**, **Satellite** et **Relief**, le zoom, la vue inclinée en 3D et le plein écran servent à inspecter un lieu. Les paramètres permettent d’afficher les noms, d’atténuer l’extérieur de la région et d’afficher la carte de situation. Le bouton d’accueil recentre la carte. Sur petit écran, la liste en haut remplace les onglets et la barre d’outils peut défiler horizontalement.
+**Se repérer.** Les fonds **Standard**, **Satellite** et **Relief**, les boutons **+** et **−**, **3D** (vue inclinée sur le relief) et **Écran** (plein écran) servent à inspecter un lieu. **Réglages** permet d’afficher les noms, d’atténuer l’extérieur de la région et d’afficher la carte de situation ; **Sombre** / **Clair** change de thème. **Région** recentre la carte. Sur petit écran, la liste en haut remplace les onglets et la barre d’outils peut défiler horizontalement.
 
 ### Accessibilité
 
@@ -113,7 +111,7 @@ Sur le pilote entier, **Éducation → Réseau routier → 5 km** donne **51 dou
 
 ## Tester une liaison routière proposée
 
-Sur les cartes **Simulation** et **Résilience**, les douars sont accompagnés de leur population en habitants. Zoomez pour séparer les libellés et les pictogrammes des écoles et des établissements de santé. Survolez un point pour afficher ses détails. Un clic conserve sa fonction de placement ou de sélection du tronçon.
+Sur les cartes **Simulation** et **Résilience**, les douars sont accompagnés de leur population en habitants. Zoomez pour séparer les libellés et les symboles des écoles (carrés violets) et des établissements de santé (ronds verts). Survolez un point pour afficher ses détails. Un clic conserve sa fonction de placement ou de sélection du tronçon.
 
 Ouvrir **Simulation**, zoomer et cliquer sur le départ puis sur la route à rejoindre. Choisir **Santé** ou **Éducation**, sélectionner un seuil et appuyer sur **Calculer l’effet**. La carte affiche le segment entre les deux sommets retenus. Le panneau précise l’écart entre chaque clic et son sommet et donne les distances avant et après par douar concerné.
 
@@ -176,17 +174,16 @@ Le [magasin de données](api/store.py) lit les GeoPackages et les CSV au démarr
 
 | Symptôme | Vérification |
 | --- | --- |
-| Le badge affiche « Démo » | Lire `/api/meta`, choisir explicitement le jeu pilote et relancer Uvicorn dans la même session PowerShell. |
 | Échec au démarrage, fichier introuvable | Lire le chemin dans l’erreur. Vérifier le lot pilote, les livrables régionaux et le dossier des limites externes. Un classeur déposé seul ne génère pas les tables. |
-| Le fond reste vide | Vérifier la connexion aux fonds Esri et aux bibliothèques cartographiques. Tester séparément `/api/meta` pour savoir si le serveur répond. |
+| Le fond reste uni | Les fonds Esri et le relief demandent une connexion ; les couches RifAccess restent affichées sans elle. Tester séparément `/api/meta` pour savoir si le serveur répond. |
 | Un itinéraire renvoie HTTP 503 | Consulter `engine` et `engine_error` dans les métadonnées. Attendre si le moteur se prépare ; examiner l’erreur si sa construction a échoué. |
 | Le trajet alternatif renvoie HTTP 409 | Lancer d’abord une fermeture sur le même serveur puis demander le trajet pour le service étudié. |
 | Un chiffre diffère du CSV | Comparer jeu actif, filtre, service, seuil et unités. Après un nouveau calcul, redémarrer l’API pour recharger les tables et le cache. |
 
 ## Repères pour reprendre le développement
 
-La [structure HTML](web/index.html) définit navigation et panneaux. Les [styles](web/css/) et [ressources de marque](web/branding/) gèrent leur présentation. Les calculs de fermeture sont isolés dans [resilience.py](../rifaccess/resilience.py). Pour vérifier une modification liée aux données, commencer par les [tests du magasin et de l’API sur données synthétiques](../tests/test_app_synthetic.py), puis refaire le parcours de lecture ci-dessus sur le poste pilote.
+La [structure HTML](web/index.html) définit navigation et panneaux. Les [styles](web/css/) et [ressources de marque](web/branding/) gèrent leur présentation. Les calculs de fermeture sont isolés dans [resilience.py](../rifaccess/resilience.py). Pour vérifier une modification liée aux données, commencer par les [tests du magasin et de l’API](../tests/test_app_store.py) (jeu de test fictif réservé aux tests, jamais chargé par l’application), puis refaire le parcours de lecture ci-dessus sur les données réelles.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q tests/test_app_synthetic.py tests/test_resilience.py
+.\.venv\Scripts\python.exe -m pytest -q tests/test_app_store.py tests/test_resilience.py
 ```

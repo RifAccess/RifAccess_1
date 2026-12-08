@@ -2,7 +2,7 @@
 
     uvicorn app.api.main:app --host 127.0.0.1 --port 8000
 
-Données : sorties du pipeline (mode real). Le moteur de résilience se construit en arrière-plan
+Données : sorties du pipeline sur données réelles (python -m rifaccess.pipeline). Le moteur de résilience se construit en arrière-plan
 au démarrage (~20 s) ; /api/meta indique quand il est prêt.
 """
 import gzip
@@ -350,7 +350,7 @@ def quality():
 # ---------------------------------------------------------------- surface d'accessibilité
 SURFACE_CELL_M = 400                         # côté de cellule en mètres pseudo-Mercator (~330 m au sol à 35° N)
 SURFACE_STOPS_KM = [2, 5, 10, 20]            # mêmes classes d'affichage que les douars
-SURFACE_RAMP = [(26, 152, 80), (145, 207, 96), (254, 224, 139), (252, 141, 89), (215, 48, 39)]
+SURFACE_RAMP = [(251, 239, 213), (242, 200, 139), (224, 137, 79), (185, 71, 58), (110, 34, 52)]   # même rampe que l'interface
 
 
 def _png_rgba(rgba):

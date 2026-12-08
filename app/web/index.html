@@ -7,12 +7,10 @@
   <meta name="description" content="Explorer l'accès des douars aux routes, aux écoles et aux soins dans la région Tanger-Tétouan-Al Hoceïma.">
   <link rel="icon" href="branding/assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="branding/assets/favicon.ico">
-  <link rel="stylesheet" href="branding/tokens.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
-  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link href="css/app.css?v=5" rel="stylesheet">
-  <link href="css/brand.css?v=1" rel="stylesheet">
+  <link rel="stylesheet" href="branding/tokens.css?v=2">
+  <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet">
+  <link href="css/app.css?v=6" rel="stylesheet">
+  <link href="css/brand.css?v=2" rel="stylesheet">
 </head>
 <body>
   <a class="skip-link" href="#toolbar">Aller aux outils d'analyse</a>
@@ -22,27 +20,25 @@
         <img class="brand-wordmark" src="branding/assets/logo-inverse.svg" alt="RifAccess" width="156" height="36">
       </a>
       <nav class="nav" aria-label="Pages">
-        <a data-page="regionale" href="#regionale"><i data-lucide="layout-dashboard"></i><span>Vue régionale</span></a>
-        <a data-page="carte" href="#carte"><i data-lucide="map"></i><span>Carte</span></a>
-        <a data-page="accessibilite" href="#accessibilite"><i data-lucide="route"></i><span>Accessibilité</span></a>
-        <a data-page="simulation" href="#simulation"><i data-lucide="git-branch-plus"></i><span>Simulation</span></a>
-        <a data-page="optimisation" href="#optimisation"><i data-lucide="target"></i><span>Optimisation</span></a>
-        <a data-page="resilience" href="#resilience"><i data-lucide="shield-alert"></i><span>Résilience</span></a>
-        <a data-page="donnees" href="#donnees"><i data-lucide="database"></i><span>Données</span></a>
+        <a data-page="regionale" href="#regionale">Vue régionale</a>
+        <a data-page="carte" href="#carte">Carte</a>
+        <a data-page="accessibilite" href="#accessibilite">Accessibilité</a>
+        <a data-page="simulation" href="#simulation">Simulation</a>
+        <a data-page="resilience" href="#resilience">Résilience</a>
+        <a data-page="donnees" href="#donnees">Données</a>
       </nav>
       <select id="navMobile" class="nav-mobile" aria-label="Page">
         <option value="regionale">Vue régionale</option><option value="carte">Carte</option><option value="accessibilite">Accessibilité</option>
-        <option value="simulation">Simulation</option><option value="optimisation">Optimisation</option><option value="resilience">Résilience</option><option value="donnees">Données</option>
+        <option value="simulation">Simulation</option><option value="resilience">Résilience</option><option value="donnees">Données</option>
       </select>
       <div class="top-tools">
         <span id="datasetStatus" class="dataset-status" role="status">Chargement</span>
         <div class="search" role="search">
-          <i data-lucide="search"></i>
           <input id="globalSearch" type="search" placeholder="Rechercher un douar…" autocomplete="off" aria-label="Rechercher un douar (nom arabe ou latin, code HCP)">
           <div id="searchResults" class="pop search-results" hidden></div>
         </div>
         <div class="settings">
-          <button id="settingsBtn" class="icon-btn" title="Paramètres" aria-label="Paramètres" aria-expanded="false"><i data-lucide="settings-2"></i></button>
+          <button id="settingsBtn" class="txt-btn" title="Paramètres d'affichage" aria-expanded="false">Réglages</button>
           <div id="settingsPop" class="pop settings-pop" hidden>
             <div class="pop-title">Paramètres d'affichage</div>
             <label class="row-toggle"><span>Noms de lieux sur la carte</span><input id="optLabels" class="sw" type="checkbox" checked></label>
@@ -51,7 +47,7 @@
             <div id="dataBadge" class="meta" style="margin-top:8px"></div>
           </div>
         </div>
-        <button id="themeBtn" class="icon-btn" title="Thème clair / sombre" aria-label="Changer de thème"><i data-lucide="sun-moon"></i></button>
+        <button id="themeBtn" class="txt-btn" title="Thème clair / sombre" aria-pressed="false">Sombre</button>
       </div>
     </header>
 
@@ -69,11 +65,11 @@
             <button data-base="satellite">Satellite</button><button data-base="standard" class="on">Standard</button><button data-base="relief">Relief</button>
           </div>
           <div class="tool-stack glass">
-            <button id="zoomIn" title="Zoom avant" aria-label="Zoom avant"><i data-lucide="plus"></i></button>
-            <button id="zoomOut" title="Zoom arrière" aria-label="Zoom arrière"><i data-lucide="minus"></i></button>
-            <button id="homeBtn" title="Vue régionale" aria-label="Revenir à la vue régionale"><i data-lucide="house"></i></button>
-            <button id="pitchBtn" title="Vue inclinée 3D (relief)" aria-label="Vue inclinée 3D"><i data-lucide="mountain"></i></button>
-            <button id="fsBtn" title="Plein écran" aria-label="Plein écran"><i data-lucide="maximize"></i></button>
+            <button id="zoomIn" class="big" title="Zoom avant" aria-label="Zoom avant">+</button>
+            <button id="zoomOut" class="big" title="Zoom arrière" aria-label="Zoom arrière">−</button>
+            <button id="homeBtn" title="Revenir à la vue régionale">Région</button>
+            <button id="pitchBtn" title="Vue inclinée en relief" aria-pressed="false">3D</button>
+            <button id="fsBtn" title="Plein écran">Écran</button>
           </div>
         </div>
         <div id="legend" class="legend glass"></div>
@@ -81,8 +77,8 @@
           <span id="locatorSvg" class="locator-map"></span>
           <span class="locator-txt"><b>TTA</b><small>Tanger-Tétouan-Al Hoceïma</small></span>
         </button>
-        <div class="provisional" tabindex="0" title="Points des douars : candidats Mission 1 non validés ; services : listes officielles (Chefchaouen) et OpenStreetMap ailleurs ; mode route. Détails : page Données.">
-          <i data-lucide="triangle-alert"></i>Provisoire
+        <div class="provisional" tabindex="0" title="Points des douars : OpenStreetMap et GeoNames, non revus sur le terrain ; services : listes officielles à Chefchaouen, OpenStreetMap ailleurs ; distances par la route. Détails : page Données.">
+          Positions des douars à confirmer
         </div>
         <div id="toast" class="toast" role="status" hidden></div>
       </main>
@@ -92,12 +88,11 @@
   </div>
 
   <dialog id="modal" class="modal" aria-labelledby="modalTitle">
-    <div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose" aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose">Fermer</button></div>
     <div id="modalBody" class="modal-body"></div>
   </dialog>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script type="module" src="js/app.js?v=5"></script>
+  <script src="vendor/maplibre/maplibre-gl.js"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

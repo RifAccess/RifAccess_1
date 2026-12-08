@@ -6,7 +6,9 @@ import pytest
 import yaml
 from shapely.geometry import box
 
-from rifaccess import ingest, synthetic
+from rifaccess import ingest
+
+import jeu_de_test
 from rifaccess.config import load_config
 from rifaccess.pipeline import run
 
@@ -73,15 +75,14 @@ def test_duplicate_matching_rows_rejected(tmp_path):
 
 
 def test_real_mode_end_to_end_with_mission1(tmp_path):
-    """Mode real complet : douars fictifs au format Mission 1, routes/établissements synthétiques."""
+    """Chaîne complète : douars fictifs au format Mission 1, routes et établissements du jeu de test."""
     cfg = load_config()
     _write_fake_mission1(tmp_path)
-    synthetic.generate(cfg, tmp_path / "osm", seed=3)
+    jeu_de_test.generate(cfg, tmp_path / "osm", seed=3)
     # emprise polygonale fictive qui laisse IDS[4] (-5.23, 35.17) dehors
     gpd.GeoDataFrame(geometry=[box(-5.30, 35.10, -5.235, 35.165)], crs="EPSG:4326").to_file(
         tmp_path / "area.gpkg", driver="GPKG")
     cfg_real = {k: v for k, v in cfg.items() if k != "_root"}
-    cfg_real["data_mode"] = "real"
     cfg_real["paths"] = {k: f"out/{k}" for k in cfg["paths"]}
     cfg_real["real"] = {"study_area": "area.gpkg", "douars_source": "mission1",
                         "mission1": {"douars_csv": "douars.csv", "matching_csv": "douar_matching.csv",
@@ -140,10 +141,10 @@ def test_official_no_common_code_is_rejected(tmp_path):
 def test_real_mode_with_official_coordinates(tmp_path):
     cfg = load_config()
     _write_fake_mission1(tmp_path)
-    synthetic.generate(cfg, tmp_path / "osm", seed=3)
+    jeu_de_test.generate(cfg, tmp_path / "osm", seed=3)
     _write_fake_official(tmp_path, IDS[:4], [(-5.25, 35.15), (-5.24, 35.16), (-5.26, 35.14), (-5.245, 35.155)])
     cfg_real = {k: v for k, v in cfg.items() if k != "_root"}
-    cfg_real.update(data_mode="real", paths={k: f"out/{k}" for k in cfg["paths"]})
+    cfg_real.update(paths={k: f"out/{k}" for k in cfg["paths"]})
     cfg_real["real"] = {"douars_source": "mission1", "roads": "osm/roads.gpkg", "facilities": "osm/facilities.gpkg",
                         "mission1": {"douars_csv": "douars.csv", "matching_csv": "douar_matching.csv",
                                      "accepted_match_status": ["probable"],
