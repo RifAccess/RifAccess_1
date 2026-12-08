@@ -4,6 +4,8 @@ Mesure de l'accès des douars ruraux de la région Tanger-Tétouan-Al Hoceïma a
 
 Projet réalisé pour le Datathon Data-Territoires 2026 du HCP, thématique 09 (indice d'accès rural).
 
+Le rapport (10 pages) et la présentation (10 slides) sont dans [`livrables/`](livrables/). L'application est en ligne sur https://rifaccess.com.
+
 ![Vue régionale](docs/images/regionale.png)
 
 ## À propos
@@ -151,6 +153,7 @@ ingestion/    préparation des sources (HCP, OpenStreetMap, listes officielles)
 scripts/      registre des douars, limites communales, synthèse des résultats
 data/         données d'entrée et résultats
 docs/         documentation et captures d'écran
+livrables/    rapport et présentation du datathon (PDF)
 tests/        tests (pytest)
 config.yaml   paramètres du calcul
 ```
