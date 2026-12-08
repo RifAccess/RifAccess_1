@@ -76,6 +76,10 @@ class Store:
                .merge(com[["commune_code_7", "name_osm_latin"]].rename(columns={"name_osm_latin": "commune_latin"}),
                       on="commune_code_7", how="left") \
                .merge(declared, on="douar_id", how="left")
+        for col in ("dist_paved_road_km", "dist_drivable_road_km", "dist_primary_school_km", "dist_middle_school_km",
+                    "dist_high_school_km", "dist_health_centre_km"):
+            if col not in dd:          # colonne absente du fichier déclaré : inconnue, pas zéro
+                dd[col] = np.nan
         # Un fichier de douars au format csv ne porte pas les métadonnées de la Mission 1 :
         # les attributs absents restent vides plutôt que d'être inventés.
         defaults = {"commune_ar": None, "fraction_ar": None, "douar_type": None,
@@ -121,7 +125,10 @@ class Store:
         allc = allc.set_crs("EPSG:4326") if allc.crs is None else allc.to_crs("EPSG:4326")
         allc["geometry"] = allc.geometry.make_valid()
         prov_of_code = dict(zip(hcp["douar_id"].str[:3], hcp["province"]))
-        allc["province"] = allc["code"].str[2:5].map(prov_of_code)
+        # Le code de la commune urbaine de Tanger est « 001511010 » dans morocco-communes (un zéro de trop) :
+        # sans correction, il serait lu comme province 151 (Chefchaouen) au lieu de 511 (Tanger-Assilah).
+        prov_code = np.where(allc["code"].str.startswith("00"), allc["code"].str[3:6], allc["code"].str[2:5])
+        allc["province"] = pd.Series(prov_code, index=allc.index).map(prov_of_code)
         self.communes_all = allc[allc.province.isin(dd.province.dropna())] if self.pilot else allc
         self.region = self.communes_all.geometry.union_all()
 
@@ -173,7 +180,13 @@ class Store:
         for s in ("school", "health"):
             far = loc[loc[f"{s}_net_m"] > self.thresholds[s]].groupby("commune_code_7")["population"].sum()
             gl[f"{s}_pop_far"] = far
-        return g.join(gl).fillna({"n_located": 0, "pop_located": 0, "school_pop_far": 0, "health_pop_far": 0})
+        # distances déclarées par le HCP (RGPH 2024), tous les douars de la commune dont le profil est publié
+        known = d[d["dist_paved_road_km"].notna() & d["population"].notna()]
+        gh = known.groupby("commune_code_7").agg(hcp_health_med_km=("dist_health_centre_km", "median"),
+                                                 hcp_pop_known=("population", "sum"))
+        gh["hcp_paved_2km_pct"] = 100 * known[known["dist_paved_road_km"] <= 2].groupby("commune_code_7")["population"].sum() \
+            .reindex(gh.index).fillna(0) / gh["hcp_pop_known"]
+        return g.join(gl).join(gh).fillna({"n_located": 0, "pop_located": 0, "school_pop_far": 0, "health_pop_far": 0})
 
     def summary(self, province=None, commune=None):
         d = self.douars
@@ -198,4 +211,5 @@ class Store:
         pop_known = known["population"].sum()
         out["hcp_paved_2km_pct"] = _num(100 * known.loc[known["dist_paved_road_km"] <= 2, "population"].sum() / pop_known, 1) if pop_known else None
         out["hcp_paved_known_pop"] = int(pop_known)
+        out["hcp_health_med_km"] = _num(known["dist_health_centre_km"].median(), 1)
         return out

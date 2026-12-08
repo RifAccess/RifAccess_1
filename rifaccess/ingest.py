@@ -1,4 +1,4 @@
-"""Ingestion + staging + core. Même chemin de code pour données synthétiques et réelles."""
+"""Ingestion + staging + core. Les tests passent par le même chemin de code avec un jeu fictif."""
 import unicodedata
 import numpy as np
 import pandas as pd

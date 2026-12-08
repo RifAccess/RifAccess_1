@@ -1,242 +1,151 @@
-# RifAccess · L’accès aux écoles et aux soins dans les douars de Tanger-Assilah
+# RifAccess · L’accès aux routes, aux écoles et aux soins dans les douars de Tanger-Tétouan-Al Hoceïma
 
-Une école peut sembler proche sur une carte alors que la route impose un long détour. RifAccess mesure cet écart pour les douars ruraux de Tanger-Tétouan-Al Hoceïma, au Maroc. Le tableau de bord permet de repérer les communes les moins bien desservies, de suivre le trajet d’un douar jusqu’à un service et d’examiner les conséquences de la fermeture d’un tronçon routier.
+RifAccess mesure l’enclavement des 3 017 douars ruraux de la région Tanger-Tétouan-Al Hoceïma recensés au RGPH 2024. Le projet part de l’indice d’accès rural, le RAI de l’ODD 9.1.1, calculé sur les distances déclarées au recensement, puis ajoute ce que cet indice ne mesure pas : la distance par la route jusqu’à l’école et jusqu’aux soins. Le tableau de bord classe les communes, trace l’itinéraire d’un douar, simule la fermeture d’une route et chiffre l’effet d’une nouvelle liaison.
 
-![Vue régionale de RifAccess avec les distances médianes vers les écoles sur la carte et le classement des communes dans le panneau latéral](docs/images/regionale.png)
+Thématique 09 du Datathon Data-Territoires 2026 du Haut-Commissariat au Plan.
 
-*Vue du pilote réel de Tanger-Assilah. À Dar Chaoui, la distance médiane à l’école atteint 8,2 km, contre 3,6 km sur l’ensemble du pilote. La couleur représente la distance routière médiane jusqu’à une école pour les douars localisés de chaque commune. Les hachures signalent une donnée indisponible. Fonds cartographiques Esri.*
+![Vue régionale de RifAccess : part de la population à moins de 2 km d’une route goudronnée, par commune et par province](docs/images/regionale.png)
 
-## Résultats du pilote de Tanger-Assilah
+*Vue régionale. Part de la population rurale à moins de 2 km d’une route goudronnée selon les distances déclarées au RGPH 2024 : 69,7 % pour la région, 48,7 % à Chefchaouen, 96,9 % à Tanger-Assilah. Les hachures signalent une donnée indisponible.*
 
-Le registre régional issu du **Recensement général de la population et de l’habitat 2024** du Haut-Commissariat au Plan (HCP) recense **3 017 douars dans 129 communes et 8 provinces ou préfectures**. Le premier calcul avec coordonnées officielles porte sur les **9 communes rurales de Tanger-Assilah**.
+## Résultats
 
-| Résultat du pilote | Ce que couvre le chiffre |
-| --- | --- |
-| **149 douars** | Tous les codes du fichier de coordonnées fourni par le HCP ont été retrouvés dans le registre régional. |
-| **89 346 habitants** | Population recensée dans ces 149 douars. |
-| **298 distances routières** | Pour chacun des 149 douars, un calcul vers une école et un vers un établissement de santé. |
+### Sept ruraux sur dix à moins de 2 km d’une route goudronnée
 
-Les itinéraires empruntent le réseau issu d’OpenStreetMap. Ils mesurent une distance en kilomètres. Leur interprétation sur le terrain dépend de la praticabilité des voies et de l’activité des établissements. Deux points officiels se trouvent légèrement hors des limites communales de la couche externe. Le pilote conserve le rattachement du HCP et documente ces écarts. [Données et contrôles du pilote](data/README.md)
+Le RAI rapporte la population rurale qui vit à moins de 2 km d’une route praticable toute l’année à la population rurale totale. Appliqué aux distances moyennes vers une route goudronnée déclarées au RGPH 2024, il atteint **69,7 %** dans la région. Le calcul porte sur les 2 430 douars dont le profil est publié ; les 587 autres relèvent du secret statistique.
 
-### À quelle distance se trouvent les services ?
+Le même seuil appliqué à OpenStreetMap, en comptant toute voie carrossable et les pistes, donne **99,96 %**. La quasi-totalité de la population localisée a une voie à moins de 2 km ; près d’un tiers n’a pas de route goudronnée à cette distance.
 
-Sur les 149 douars, la distance médiane par le réseau est de **3,55 km vers une école** et de **14,54 km vers un établissement de santé**. Chaque douar compte une fois dans ces médianes. Pour mesurer combien de personnes sont concernées, RifAccess additionne ensuite la population recensée des douars au-delà d’un seuil.
+| Province ou préfecture | Douars | Population | Route goudronnée à 2 km ou moins | Centre de santé à plus de 5 km | Centre de santé à plus de 10 km |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chefchaouen | 792 | 349 519 | 48,7 % | 72,1 % | 41,2 % |
+| Al Hoceïma | 559 | 232 362 | 57,2 % | 67,4 % | 36,9 % |
+| M’diq-Fnideq | 18 | 12 702 | 76,0 % | 38,7 % | 22,0 % |
+| Ouezzane | 509 | 197 964 | 79,3 % | 68,4 % | 31,6 % |
+| Tétouan | 406 | 171 854 | 79,4 % | 53,8 % | 30,2 % |
+| Larache | 439 | 233 041 | 79,5 % | 71,1 % | 37,2 % |
+| Fahs-Anjra | 145 | 95 675 | 88,0 % | 62,5 % | 26,9 % |
+| Tanger-Assilah | 149 | 89 346 | 96,9 % | 55,5 % | 14,4 % |
+| **Région** | **3 017** | **1 382 463** | **69,7 %** | **66,3 %** | **34,1 %** |
 
-| Service et seuil de lecture | Douars au-delà du seuil | Habitants de ces douars |
-| --- | ---: | ---: |
-| École à plus de 3 km | 85 sur 149 | 41 256 |
-| École à plus de 5 km | 51 sur 149 | 17 691 |
-| Soins à plus de 5 km | 146 sur 149 | 80 241 |
+*Parts de la population des douars au profil publié, d’après les distances moyennes déclarées au RGPH 2024. Population : ensemble des douars ruraux. Détail par commune : [communes_acces.csv](data/results/communes_acces.csv).*
 
-Les trois lignes décrivent des sélections qui se recoupent. Le seuil de 5 km permet ici de comparer les deux services à distance égale. L’unité de départ est le point de référence du douar fourni par le HCP. Les distances individuelles depuis chaque foyer peuvent varier.
+### Un tiers de la population rurale à plus de 10 km d’un centre de santé
 
-## Explorer le tableau de bord
+D’après les mêmes distances, 34,1 % de la population rurale vit à plus de 10 km d’un centre de santé et 66,3 % à plus de 5 km. Les communes les plus éloignées des soins sont M’tioua à Chefchaouen, avec 94,2 % de sa population au-delà de 10 km, Bni Bouchibet à Al Hoceïma, 82,7 %, et Souk L’qolla à Larache, 74,7 %. Pour la route goudronnée, les moins couvertes sont Ouaouzgane, 11,5 %, Issaguen, 11,7 %, et Iounane, 12,5 %.
 
-| Écran | Question à explorer |
-| --- | --- |
-| **Vue régionale** | Quelles communes cumulent les plus longues distances vers l’école ou les soins ? Comparer les médianes et vérifier la couverture géographique. |
-| **Carte** | Quel établissement dessert un douar selon le réseau modélisé ? Rechercher le douar, ouvrir sa fiche, afficher le trajet et consulter les distances déclarées par le HCP lorsqu’elles sont disponibles. |
-| **Accessibilité** | Combien de douars et d’habitants se trouvent au-delà d’un seuil choisi ? Sélectionner un service, comparer le réseau routier au vol d’oiseau et consulter la liste des douars concernés. |
-| **Résilience** | Que se passe-t-il si un tronçon ferme ? Sélectionner le tronçon et examiner les douars affectés ainsi que les itinéraires alternatifs calculés. |
-| **Données** | Sur quelles sources repose l’analyse ? Consulter le mode de calcul chargé, la couverture et les anomalies recensées. |
+### Par la route, à Chefchaouen
 
-![Écran Accessibilité avec le service Éducation, la distance par réseau routier et un seuil de cinq kilomètres](docs/images/accessibilite.png)
+À Chefchaouen, les écoles et les établissements de santé viennent des listes officielles publiées sur data.gov.ma, placées grâce à OpenStreetMap. La distance calculée par la route y suit l’ordre des distances déclarées au recensement, avec une corrélation de rang de 0,54 sur 481 douars pour la santé. Au seuil de 5 km, **442 des 603 douars localisés**, soit **181 821 habitants**, sont plus loin d’un établissement de santé par la route : 67,1 % de la population localisée, pour 72,1 % au-delà de 5 km selon le RGPH 2024.
 
-*Écran Accessibilité du pilote réel. Sélectionner **Éducation → Réseau routier → 5 km** fait ressortir 51 douars. Leurs 17 691 habitants représentent 19,8 % de la population du pilote.*
+![Écran Accessibilité : douars de Chefchaouen à plus de 5 km d’un établissement de santé par la route](docs/images/accessibilite.png)
 
-### Du classement à l’itinéraire d’un douar
+*Écran Accessibilité : Santé, Réseau routier, 5 km, province de Chefchaouen. Le douar le plus éloigné, الهوتة dans la commune de Tanaqoub, est à 37,8 km.*
 
-Dans le classement précédent, ouvrir **بني حكيم**, dans la commune de **Dar Chaoui**, puis choisir **Analyser un itinéraire**. Le point du douar se situe à **0,29 km** à vol d’oiseau d’une voie éligible, pistes comprises. Il faut pourtant parcourir **12,51 km** selon le modèle pour atteindre une école et **26,20 km** pour rejoindre un établissement de santé. La proximité d’une voie et la proximité d’un service répondent à deux questions différentes.
+Le douar **إغران**, commune de Tamorot, compte 1 243 habitants. Une voie carrossable passe à 70 m de son point, mais le centre de santé rural de Tamorot est à **9,04 km** par la route. Le RGPH 2024 déclare 12,0 km jusqu’au centre de santé et 4,0 km jusqu’à la route goudronnée. Être près d’une voie et être près d’un service sont deux mesures différentes.
 
-![Fiche du douar بني حكيم à Dar Chaoui affichant la population et les distances routières vers l’école et les soins](docs/images/itineraire.png)
+![Fiche du douar إغران et itinéraire par la route jusqu’au centre de santé de Tamorot](docs/images/itineraire.png)
 
-*La fiche associe les deux trajets aux 89 habitants et 22 ménages recensés dans ce douar.*
+*Carte, fiche du douar et itinéraire vers les soins. Les établissements officiels de Tamorot sont placés au centre de la localité, d’où la même distance vers le lycée et vers le centre de santé.*
 
-## Des sources à la carte
+## Scénarios
 
-1. **Rapprocher les sources.** Le code HCP identifie chaque douar dans le registre RGPH 2024 et dans le fichier de positions officielles. Cette jointure préserve les identités même lorsque deux noms se ressemblent. Un contrôle spatial compare ensuite le point à la limite externe de sa commune. Les deux écarts observés sont documentés.
-2. **Préparer le réseau et les destinations.** Le pipeline travaille en coordonnées métriques. Il retient les routes éligibles et les établissements OSM dans l’emprise du pilote, élargie de 5 km pour inclure des services accessibles au-delà d’une limite communale. Chaque paire de sommets successifs d’une route forme une arête pondérée par sa longueur.
-3. **Trouver un service accessible.** Douars et établissements sont raccordés aux sommets du graphe. Pour chaque catégorie, l’algorithme de Dijkstra cherche la destination accessible qui minimise la longueur totale : raccordement du douar + parcours sur les voies + raccordement au service. Le calcul à vol d’oiseau recherche séparément l’établissement géographiquement le plus proche. Les deux méthodes peuvent désigner des établissements différents. [Moteur réseau](rifaccess/network.py) · [Calcul des distances](rifaccess/accessibility.py)
-4. **Passer des trajets aux indicateurs.** Chaque couple douar–service produit une ligne de résultat avec les deux distances, les destinations retenues et le statut du calcul. Les médianes décrivent les douars ; la population au-delà d’un seuil additionne les habitants. Le **RAI Proxy** mesure la part de la population analysable vivant dans un douar dont le point est proche d’une voie éligible à vol d’oiseau. Dans le pilote, il atteint **100 % à 2 km**, alors que 146 douars se situent à plus de 5 km des soins par le réseau. [Indicateurs](rifaccess/indicators.py)
-5. **Servir les résultats et explorer une fermeture.** FastAPI relie les tables de résultats aux géométries par identifiant. MapLibre affiche les couches et actualise les sélections par commune, service et seuil. Dans **Résilience**, choisir un tronçon permet de recalculer les distances après sa fermeture et de repérer les douars pour lesquels le trajet s’allonge ou l’accès disparaît. Les distances du pilote servent de référence pour cette comparaison. [API et interface](app/README.md) · [Moteur de résilience](rifaccess/resilience.py)
+**Fermer une route.** Dans **Résilience**, la fermeture de la RP4111, route goudronnée de 16,0 km qui dessert la commune de Bni Selmane à Chefchaouen, touche **13 858 habitants** pour l’accès aux soins. Seize douars, 5 825 habitants, n’ont plus aucun chemin vers un établissement de santé dans le réseau cartographié ; quinze voient leur trajet s’allonger de 11,3 km en moyenne.
 
-**Limites de lecture.** Les longueurs calculées dépendent de la continuité du réseau cartographié et des établissements recensés dans OSM. Le graphe utilisé est bidirectionnel. Estimer un temps de déplacement ou vérifier l’ouverture d’un service demanderait des informations complémentaires. Les contrôles de terrain restent à réaliser.
+![Résilience : fermeture de la RP4111 et douars qui perdent l’accès aux soins](docs/images/resilience-coupure.png)
 
-## Ouvrir le pilote réel
+**Ajouter une liaison.** Dans **Simulation**, une liaison de **2,50 km** entre إغران et la route située à l’est raccourcit le trajet vers les soins pour 4 douars, 5 336 habitants. إغران passe sous le seuil de 5 km : 1 243 habitants de plus à moins de 5 km d’un établissement de santé par la route. Le relief et le coût de construction restent à étudier.
 
-Sur un poste disposant du dossier préparé de Tanger-Assilah, lancer ces commandes depuis la racine du dépôt, après installation des [dépendances Python](requirements.txt) dans l’environnement du projet.
+![Simulation : liaison proposée près d’إغران et effet sur l’accès aux soins](docs/images/simulation-liaison.png)
 
-```powershell
-$env:RIFACCESS_DATASET = "tanger-assilah"
-.\.venv\Scripts\python.exe -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
+## Validation
+
+Chaque distance calculée par la route est comparée à la distance moyenne déclarée au RGPH 2024 pour le même douar. [validation_hcp.csv](data/results/validation_hcp.csv) donne la corrélation de rang de Spearman et les médianes par province.
+
+| Contrôle | Résultat | Conséquence |
+| --- | --- | --- |
+| Santé à Chefchaouen, listes officielles | Spearman 0,54 sur 481 douars ; médianes 8,3 km par la route et 10,0 km déclarés | La distance par la route classe les douars comme le recensement. |
+| Santé dans les sept autres provinces, OpenStreetMap seul | Spearman de −0,09 à 0,36 ; médianes 1,8 à 3,3 fois plus longues que les distances déclarées | OpenStreetMap recense 85 établissements de santé hors Chefchaouen, pour sept provinces ; la liste officielle de Chefchaouen en compte 56. Hors Chefchaouen, la distance par la route est un majorant : l’indicateur Santé HCP fait référence. |
+| École primaire, région | Spearman 0,02 sur 1 825 douars ; médianes 5,4 km par la route et 1,4 km déclarés | Les unités satellites du primaire ne figurent ni dans OpenStreetMap ni dans les listes publiées. La distance déclarée reste la référence pour le primaire. |
+| Positions des douars, Tanger-Assilah | Médianes de 3,64 km vers l’école et 14,57 km vers la santé avec 133 douars localisés par leur nom ; 3,55 km et 14,54 km avec les coordonnées officielles des 149 douars | Les positions candidates conviennent aux agrégats par commune. Un douar isolé peut être décalé. |
+| Moteur de l’application | Écart maximal de 0 m entre les distances du moteur et celles du calcul, sur les 2 237 douars localisés | Fermetures et liaisons partent des mêmes distances que les tableaux de résultats. |
+
+L’application affiche ces réserves à côté des chiffres concernés.
+
+## Méthode
+
+1. **Registre.** Le classeur RGPH 2024 du HCP donne la population, les ménages et les distances déclarées de 3 017 douars, identifiés par un code de 13 caractères. [Préparation du registre](docs/README_member1.md)
+2. **Positions.** 2 237 douars, 77 % de la population, ont un point candidat issu d’OpenStreetMap ou de GeoNames : 2 020 retrouvés par leur nom, 217 placés de façon approximative. Les autres restent sans point et sont comptés ; aucun douar n’est placé au centre de sa commune.
+3. **Réseau.** Les voies d’OpenStreetMap ont été collectées le 8 décembre 2026 par l’API Overpass sur la région et une marge de 5 km : 74 079 voies. Le graphe retient les classes de `trunk` à `track` et compte 2 029 802 sommets et 2 069 307 arêtes, en projection UTM 30N. Un douar ou un établissement se raccorde au sommet le plus proche, à 3 km au plus. [Graphe routier](rifaccess/network.py)
+4. **Destinations.** À Chefchaouen, 155 écoles et 40 établissements de santé des listes officielles sont placés ; ailleurs, 1 216 écoles et 85 établissements de santé viennent d’OpenStreetMap. [Fusion des sources](ingestion/services/merge_official.py)
+5. **Distances et indicateurs.** L’algorithme de Dijkstra donne, pour chaque douar, la plus courte distance par la route jusqu’à l’établissement le plus proche de chaque service. Les résultats sont agrégés par commune et par province ; aucun résultat publié ne descend au douar. [Distances](rifaccess/accessibility.py) · [Indicateurs](rifaccess/indicators.py) · [Synthèse](scripts/03_synthese_resultats.py)
+6. **Scénarios.** Une fermeture retire des tronçons du graphe ; une liaison y ajoute une arête droite à double sens. Les distances sont recalculées exactement pour tous les douars. [Moteur de scénarios](rifaccess/resilience.py)
+
+**Limites.** RifAccess mesure des distances, pas des temps : ni vitesse ni pente ne sont modélisées. Toute voie retenue est supposée praticable dans les deux sens. L’ouverture et la capacité des établissements ne sont pas vérifiées. Les positions des douars restent à confirmer, ce que rappelle l’interface.
+
+## Reproduire le calcul
+
+Le dépôt contient toutes les entrées du calcul de référence : registre traité, collecte OpenStreetMap du 8 décembre 2026 et listes officielles. Depuis la racine, avec Python 3.11 ou plus récent :
+
+```bash
+python -m venv .venv
+source .venv/bin/activate                     # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+git clone https://github.com/zkousama/morocco-communes.git data/external/morocco-communes
+git -C data/external/morocco-communes checkout 4ec3633
+python ingestion/osm/from_overpass.py data/raw/osm/overpass_tta_20261208.json.gz
+python ingestion/services/merge_official.py
+python -m rifaccess.pipeline
+python scripts/03_synthese_resultats.py
+python -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Ouvrir [le tableau de bord](http://127.0.0.1:8000/) et vérifier le badge **Pilote Tanger-Assilah**. Les [métadonnées](http://127.0.0.1:8000/api/meta) indiquent `run.dataset = tanger-assilah` et `run.data_mode = REEL`. Le clone public donne accès aux captures et aux résultats présentés ici. L’exécution interactive du pilote nécessite aussi les fichiers préparés décrits dans le [guide de l’application](app/README.md).
+Le calcul prend moins d’une minute. Ouvrir ensuite [le tableau de bord](http://127.0.0.1:8000/) ; [les métadonnées](http://127.0.0.1:8000/api/meta) indiquent `run.data_mode = REEL`, 3 017 douars recensés et 2 237 localisés. `pytest -q` lance les tests ; le test PostGIS est sauté sans base.
+
+Pour une collecte OpenStreetMap plus récente, `python ingestion/osm/collect_overpass.py --out data/raw/osm/overpass_tta_AAAAMMJJ.json.gz` interroge l’API Overpass tuile par tuile ; `ingestion/osm/extract_osm.py` lit un extrait Geofabrik du Maroc à la place. La reconstruction du registre à partir du classeur HCP, le pilote de Tanger-Assilah sur coordonnées officielles et le dictionnaire des fichiers sont décrits dans le [guide des données](data/README.md).
+
+## Données et confidentialité
+
+- Les coordonnées officielles des douars de Tanger-Assilah, transmises par le HCP pour le datathon, ne sont pas dans le dépôt. Les règles de [.gitignore](.gitignore) excluent tout fichier dont le nom contient `confidential`, `coordonnees` ou `coordinates`, ainsi que les classeurs Excel.
+- Le registre traité de `data/processed` reprend la population et les distances déclarées du classeur RGPH 2024. Ses conditions de réutilisation sont à confirmer avec le HCP avant toute diffusion publique du dépôt.
+- `data/results` ne contient que des agrégats par commune et par province.
 
 ## Structure du projet
 
 ```text
 RifAccess_1/
-├── app/                 Tableau de bord
-│   ├── api/             Serveur FastAPI et lecture des résultats
-│   └── web/             Pages, carte interactive, styles et ressources graphiques
-├── data/                Données et guide de leur provenance
-│   ├── processed/       Registre régional traité, limites et contrôles qualité
-│   └── review/          Cas de rapprochement géographique à examiner
-├── ingestion/           Préparation des sources HCP, OpenStreetMap et établissements
-├── scripts/             Construction du registre et contrôle des limites communales
-├── rifaccess/           Calcul des distances, indicateurs et scénarios de fermeture
-├── tests/               Tests du pipeline, de l’application et de la résilience
-├── docs/                Documentation de la préparation du registre régional
-│   └── images/          Captures du pilote réel utilisées dans ce README
-├── config.yaml          Paramètres par défaut du pipeline
-├── requirements.txt     Dépendances Python
-└── docker-compose.yml   Base PostGIS facultative pour les analyses locales
+├── app/                 Tableau de bord : API FastAPI, interface MapLibre sans build
+├── rifaccess/           Calcul : graphe routier, distances, indicateurs, scénarios
+├── ingestion/           Préparation des sources : classeur HCP, OpenStreetMap, listes officielles
+├── scripts/             Registre des douars, limites communales, synthèse des résultats
+├── data/
+│   ├── processed/       Registre RGPH 2024 traité, positions candidates, limites, distances déclarées
+│   ├── raw/             Entrées publiques du calcul de référence : collecte OSM, listes officielles
+│   ├── results/         Agrégats par commune et par province, validation
+│   └── review/          Douars à revoir dans QGIS
+├── docs/                Préparation du registre, captures du README
+├── tests/               Tests du calcul, de l’API et des scénarios
+├── config.yaml          Paramètres du calcul
+├── docker-compose.yml   Base PostGIS facultative
+└── requirements.txt     Dépendances Python
 ```
 
-Pour reprendre **l’interface ou l’API**, commencer par le [guide de l’application](app/README.md). Pour **retrouver l’origine d’un chiffre ou reproduire le calcul**, suivre le [guide des données](data/README.md). Il décrit aussi les dossiers locaux absents de l’arborescence publique, dont le lot de travail de Tanger-Assilah et ses fichiers sources bruts.
+[Guide de l’application](app/README.md) · [Guide des données](data/README.md)
 
-## Choix techniques
+| Composant | Technologies |
+| --- | --- |
+| Interface | HTML, CSS et JavaScript servis par FastAPI, MapLibre GL JS 4.7 fourni dans le dépôt, polices IBM Plex |
+| API | Python, FastAPI, Uvicorn |
+| Traitement géographique | pandas, GeoPandas, Shapely, pyproj, pyogrio |
+| Réseau | SciPy pour les plus courts chemins, NetworkX pour la connectivité |
+| Contrôle | pytest, PostgreSQL et PostGIS en option |
 
-| Composant | Technologies | Où lire le code |
-| --- | --- | --- |
-| Interface cartographique | HTML, CSS et JavaScript servis directement par FastAPI, MapLibre GL JS pour les couches et fonds de carte | [Interface](app/web/) |
-| API | Python, FastAPI et Uvicorn pour servir les indicateurs, les géométries GeoJSON et les résultats de routage | [API](app/api/) |
-| Traitement géographique | pandas, GeoPandas, Shapely et pyproj pour joindre les sources, projeter les géométries et vérifier les positions | [Ingestion](ingestion/) · [Préparation du registre](scripts/) |
-| Calcul d’accessibilité | NetworkX et SciPy pour les calculs sur le réseau et les recherches spatiales | [Moteur Python](rifaccess/) |
-| Stockage et contrôle | CSV et GeoPackage pour les calculs locaux, PostgreSQL/PostGIS en option via Docker, pytest pour les tests | [Guide des données](data/README.md) · [Configuration Docker](docker-compose.yml) · [Tests](tests/) |
+## Sources et licences
 
-**Sources.** Population et coordonnées du pilote fournies par le HCP. Routes et services du pilote issus de © OpenStreetMap contributors (ODbL), extrait Geofabrik du 28 novembre 2026. Les cartes, captures et résultats dérivés présentés ici proviennent du pilote réel. Les fichiers sources bruts du HCP restent hors du dépôt public. [Mission de préparation des données](docs/README_member1.md)
-
-## État du projet et livrables
-
-Le pilote de Tanger-Assilah et les cinq écrans décrits ci-dessus sont réalisés. La prochaine étape de validation porte sur un échantillon de trajets et d’établissements. L’extension aux autres provinces dépend de la disponibilité des coordonnées et des données routières et de services sur chaque territoire. **Simulation** permet également de tester une liaison entre deux sommets routiers. **Optimisation** reste à développer.
-
-Ce README présente le projet et son fonctionnement. Le **rapport final** détaillera la méthode, les résultats et leurs limites. La **présentation de soutenance** illustrera le parcours d’analyse à partir d’un cas. Ces deux livrables sont en préparation.
-
-<details>
-<summary>Reproduction technique · PostGIS, contrôles des itinéraires et préparation des sources</summary>
-
-## Démarrage rapide
-
-```bash
-python -m venv .venv && .venv\Scripts\activate          # Windows (Linux/macOS : source .venv/bin/activate)
-pip install -r requirements.txt
-git clone --depth 1 https://github.com/zkousama/morocco-communes.git data/external/morocco-communes
-pytest -q                                                  # 22 tests sur données fictives (le test PostGIS est sauté sans base)
-```
-
-Chaîne complète sur données réelles (fichiers sources locaux, non versionnés) :
-
-```bash
-# 1. Douars et limites communales (classeur HCP dans data/raw/population/)
-python scripts/01_build_douars.py --xlsx data/raw/population/<classeur>.xlsx \
-  --places data/external/morocco-communes/api/data/douar-places.json \
-  --repo-douars data/external/morocco-communes/data/v1/douars/douars.csv --out data/processed
-python scripts/02_communes_and_spatial_check.py --topojson data/external/morocco-communes/data/v1/geometry/01.topojson
-# 2. Routes et établissements OSM (extrait Geofabrik Maroc)
-python ingestion/osm/extract_osm.py data/raw/osm/<maroc>.osm.pbf
-# 3. Listes officielles (Mission 2) + OSM ailleurs
-python ingestion/services/merge_official.py
-# 4. Indicateurs (config avec data_mode: real)
-python -m rifaccess.pipeline --config <config real>
-# 5. Application
-uvicorn app.api.main:app --host 127.0.0.1 --port 8000     # http://127.0.0.1:8000
-```
-
-Base PostGIS facultative : `cp .env.example .env`, `docker compose up -d`, puis `python -m rifaccess.load_postgis`.
-
-## Contenu du dépôt
-
-Le paquet `rifaccess/` enchaîne Raw → Staging → Core → Analytics : distance directe et réseau, écart et ratio de détour vers écoles et santé, RAI Proxy (non officiel), population exposée, rapport qualité. Paramètres dans `config.yaml` (hypothèses de travail, pas des normes).
-
-```bash
-python -m rifaccess.pipeline     # mode synthetic par défaut
-pytest -q                        # le test PostGIS est sauté si la base ne répond pas
-```
-RifAccess/
-├── app/                     Application
-│   ├── api/                 API FastAPI : données, synthèses, itinéraires, résilience, surface d'accessibilité
-│   └── web/                 Interface MapLibre GL JS sans build (index.html, css/, js/)
-├── rifaccess/               Pipeline d'accessibilité (paquet Python)
-│   ├── pipeline.py          Raw → Staging → Core → Analytics (modes synthetic / real)
-│   ├── ingest.py            Lecture, adaptateur Mission 1, coordonnées officielles, emprise
-│   ├── network.py           Graphe routier et plus courts chemins (scipy)
-│   ├── accessibility.py     Distances directe / réseau, écart, ratio de détour
-│   ├── indicators.py        RAI Proxy, population exposée
-│   ├── quality.py           Contrôles qualité (anomalies signalées, jamais supprimées)
-│   ├── resilience.py        Fermeture de tronçons, recalcul exact, surface d'accessibilité
-│   ├── load_postgis.py      Chargement dans PostGIS (staging, core, analytics)
-│   ├── route_samples.py     Échantillon d'itinéraires à contrôler dans QGIS
-│   └── synthetic.py         Données fictives pour les tests
-├── scripts/                 Mission 1 : 01 douars et points candidats, 02 limites et test point → commune
-├── ingestion/               hcp/ profilage du classeur · osm/ extraction · services/ fusion listes officielles + OSM
-├── data/processed/          Sorties Mission 1 versionnées : douars.csv, douar_matching.csv, douars.gpkg, communes.gpkg,
-│                            hcp_declared_distances.csv, qa_report.md
-├── data/review/             Fichier de revue manuelle des douars (QGIS)
-├── tests/                   22 tests pytest (cas à réponse connue, défauts signalés, cohérence moteur / pipeline…)
-├── docs/README_member1.md   Méthode et dictionnaire de la Mission 1
-├── config.yaml              Paramètres (hypothèses de travail, pas des normes)
-├── docker-compose.yml       PostgreSQL 16 + PostGIS 3.4 en local · .env.example
-└── requirements.txt
-```
-
-Écrit `data/analytics/route_samples.gpkg`, à ouvrir dans QGIS : couches `douars` (échantillon : détours max, distances max, tirage aléatoire), `facilities`, `routes` (chemin réseau), `connectors` (raccordements), `straight` (ligne droite). Le script vérifie que chemin + raccordements = `network_distance_m`.
-
-### Données réelles et confidentialité
-
-- Le fichier de coordonnées des douars est confidentiel : il reste en local dans `data/raw/confidential/` (ignoré par Git, comme tout nom contenant `confidential`, `coordonnees` ou `coordinates`).
-- `data_mode: real` lit par défaut les sorties de la Mission 1 (`real.douars_source: mission1`) :
-  - `data/processed/douars.csv` est la liste maîtresse (population HCP) ; `douar_matching.csv` apporte le point candidat, joint **sur `douar_id` uniquement** ;
-  - seuls les statuts listés dans `real.mission1.accepted_match_status` reçoivent un point (hypothèse : `probable` et `approximate` tant qu'aucun point n'est `confirmed`). Les autres douars restent dans les tables, sans coordonnées, non analysables et comptés dans le rapport qualité ;
-  - `match_status`, `location_method`, `licence_status` et les drapeaux `qa_*` sont reportés dans `dim_douar`.
-- **Passage aux coordonnées officielles (confidentielles)** : placer le fichier dans `data/raw/confidential/`, puis renseigner `real.mission1.official_coordinates` (`csv`, `id_column`, `x_column`, `y_column`, `crs` : `EPSG:4326` pour lat/lon, `EPSG:26191` pour Lambert Nord Maroc). Ces points remplacent tous les points candidats ; un douar absent du fichier n'a pas de point. Le pipeline s'arrête si aucun code ne correspond ou si les points tombent hors du Maroc (CRS faux), avec des messages qui ne contiennent que des comptages. `run_metadata.json` indique `coordinates_source`. Les sorties dérivées (`data/staging`, `core`, `analytics`) restent locales.
-- `real.douars_source: csv` lit à la place un fichier unique (ex. coordonnées reçues), via `real.column_map`.
-- L'emprise d'étude est l'union des polygones de `real.study_area` (`data/processed/communes.gpkg`). Le rectangle `study_bbox` ne sert qu'au mode synthétique : il ne couvre pas toute la province.
-- Routes et établissements attendus dans `data/raw/osm/roads.gpkg` et `facilities.gpkg` (Missions 2 et 3). Sans eux, le mode real s'arrête avec la liste des fichiers manquants. `crs_work` reste à confirmer.
-- Lire `data/analytics/quality_report.csv` et `graph_connected_components` dans `run_metadata.json` avant toute analyse (le routage suppose des routes « nodées »).
-- Avant tout push : vérifier `git status`, ne jamais faire `git add -f` sur `data/`. Publier les résultats préparés en conservant les fichiers sources bruts hors du dépôt.
-
-## Application
-
-| Page | Contenu |
-|---|---|
-| Vue régionale | 4 indicateurs (population des douars, douars, RAI Proxy, couverture), carte par commune avec un indicateur à la fois (éducation, santé, route, population, couverture), comparaison par province, 5 communes les moins bien desservies |
-| Carte | Région → province → commune → douar ; couches éducation, santé, douars, routes (selon le zoom), accessibilité (points et surface continue), relief, limites ; fiche douar (distances HCP déclarées et calculées, itinéraire réseau) ; fiche établissement |
-| Accessibilité | Service (éducation, santé, route), méthode (vol d'oiseau / réseau), seuil ; douars au-delà du seuil, population concernée, 5 pires douars, table paginée |
-| Résilience | Fermeture simulée d'un tronçon : population affectée, douars déconnectés, allongement, itinéraire alternatif par douar |
-| Données | Couverture, anomalies (paginées), sources, méthodologie, contrôles du pipeline |
-| Simulation | Proposition de liaison routière, distances avant/après et habitants nouvellement à portée du service choisi |
-| Optimisation | Module prévu pour une phase ultérieure |
-
-Fonds : imagerie et cartes Esri, relief et vue 3D AWS Terrain Tiles. Serveur local (`127.0.0.1`).
-
-## Indicateurs et méthode
-
-- **Distance HCP (déclarée)** : distances du RGPH 2024 par douar (méthode non documentée dans le classeur).
-- **Distance réseau** : raccordement du point du douar au sommet routier le plus proche (≤ 3 km), puis plus court chemin sur les routes éligibles jusqu'à l'établissement le plus proche. Mode route, sentiers exclus.
-- **Vol d'oiseau** : ligne droite vers l'établissement ou la route éligible la plus proche.
-- **RAI Proxy** : part de la population des douars localisés à moins de 2 km d'une route éligible. Indicateur territorial, **non officiel** ; pas de score par douar. L'application compte actuellement les pistes (≈ 100 %) ; la définition « route revêtue » doit la remplacer (analyse pilote à Chefchaouen : 57 % selon OSM ; 49 % selon les distances déclarées au HCP, recalculé ici : 48,7 %).
-- **Surface d'accessibilité** : même règle appliquée à chaque cellule (~330 m) ; ce n'est pas une population.
-- **Résilience** : retrait d'un tronçon et recalcul exact ; le moteur reproduit les distances du pipeline (écart 0 m vérifié sur la région).
-- **Seuils** 3 km (école) et 5 km (santé) : paramètres d'analyse, pas des normes.
-
-## Données et confidentialité
-
-- Les coordonnées officielles des douars sont confidentielles : uniquement en local dans `data/raw/confidential/` ; le pipeline les lit via `real.mission1.official_coordinates` (CRS configurable, arrêt si CRS faux ou codes absents, messages sans valeurs).
-- Un douar sans coordonnées n'est **jamais** placé sur un centroïde de commune : il est exclu et compté.
-- Publication proposée : résultats **agrégés par commune** uniquement.
-- Avant tout push : `git status`, jamais de `git add -f` sur `data/`.
-
-## Profilage du classeur HCP (local)
-
-- HCP — RGPH 2024, population et ménages par douar (région TTA) : conditions de réutilisation à confirmer.
-- OpenStreetMap (Geofabrik, Overpass) : © contributeurs OpenStreetMap, ODbL.
-- GeoNames : CC BY 4.0 · limites communales et points candidats : dépôt `zkousama/morocco-communes` (ODbL / CC BY).
-- Listes officielles des établissements scolaires et de santé : data.gov.ma (ODbL).
-- Fonds de carte : Esri (attribution affichée) ; relief : AWS Terrain Tiles.
-- Code : aucune licence n'est encore définie dans ce dépôt (à décider par l'équipe).
-
-Écrit `docs/hcp_data_profile.generated.md` (ignoré par Git) : feuilles, ligne d'en-tête détectée (hypothèse à vérifier), colonnes, types, nuls, doublons, lignes de total, clés candidates, colonnes évoquant des coordonnées, SHA-256 du fichier. **Aucune valeur de cellule** par défaut (`--examples N` pour en ajouter). Le classeur n'est jamais modifié. Relire le rapport avant de le partager : noms de colonnes et totaux y figurent.
-
-</details>
+- HCP, RGPH 2024 : population et ménages par douar de la région Tanger-Tétouan-Al Hoceïma. Conditions de réutilisation à confirmer.
+- OpenStreetMap, © contributeurs OpenStreetMap, ODbL 1.0 : routes, écoles et établissements de santé, collecte Overpass du 8 décembre 2026, base OSM de 00 h 39 à 01 h 37 UTC.
+- data.gov.ma, ODbL : établissements scolaires publics, juillet 2026, et établissements de soins de santé primaires, fin 2025, pour la province de Chefchaouen.
+- [morocco-communes](https://github.com/zkousama/morocco-communes), ODbL et CC BY : limites communales et points candidats ; GeoNames, CC BY 4.0.
+- Fonds de carte Esri ; relief AWS Terrain Tiles.
+- MapLibre GL JS, licence BSD-3 ; IBM Plex, SIL Open Font License.
+- Code : aucune licence n’est encore définie.

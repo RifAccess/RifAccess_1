@@ -10,8 +10,14 @@
 *.p12
 *.pfx
 
-# Raw deliveries and loose copies of source workbooks or extracts
-raw/
+# Raw deliveries and loose copies of source workbooks or extracts.
+# Exceptions: the public inputs of the reference run (OSM collection, ODbL;
+# official facility lists from data.gov.ma, ODbL), so that a clone can rerun it.
+**/raw/*
+!/data/raw/osm/
+/data/raw/osm/*
+!/data/raw/osm/overpass_tta_*.json.gz
+!/data/raw/official_services/
 *confidential*
 *coordonnees*
 *coordinates*

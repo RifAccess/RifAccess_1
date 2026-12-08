@@ -38,20 +38,22 @@ const INDICATORS = {
   r: { label: "Distance à une route éligible", stops: [0.5, 1, 2, 5], unit: "km" },
 };
 const REGION_IND = {
-  school: { label: "Accessibilité à l'éducation", prop: "school_med_km", stops: [2, 4, 6, 10], unit: "km", ramp: RAMP, douar: "s",
-            def: "Distance réseau médiane des douars localisés de la commune vers l'école la plus proche.", worst: "desc" },
-  health: { label: "Accessibilité à la santé", prop: "health_med_km", stops: [5, 10, 20, 35], unit: "km", ramp: RAMP, douar: "h",
-            def: "Distance réseau médiane vers l'établissement de santé le plus proche (listes officielles à Chefchaouen, OSM ailleurs).", worst: "desc" },
-  road: { label: "Proximité du réseau routier", prop: "road_med_km", stops: [0.1, 0.25, 0.5, 1], unit: "km", ramp: RAMP, douar: "r",
-          def: "Distance médiane du point du douar à la route éligible la plus proche (pistes comprises).", worst: "desc" },
-  population: { label: "Population des douars", prop: "population", stops: [5000, 10000, 15000, 25000], unit: "hab.", ramp: SEQ_POPULATION,
+  school: { label: "Accessibilité à l'éducation", seg: "École", prop: "school_med_km", stops: [2, 4, 6, 10], unit: "km", ramp: RAMP, douar: "s",
+            def: "Distance médiane par la route des douars localisés de la commune vers l'école la plus proche (listes officielles à Chefchaouen, OpenStreetMap ailleurs ; les unités satellites ne sont pas recensées).", worst: "desc" },
+  health: { label: "Accessibilité à la santé", seg: "Santé", prop: "health_med_km", stops: [5, 10, 20, 35], unit: "km", ramp: RAMP, douar: "h",
+            def: "Distance médiane par la route vers l'établissement de santé le plus proche. Listes officielles à Chefchaouen ; ailleurs, OpenStreetMap ne recense qu'une partie des centres de santé : les distances y sont des majorants, à lire avec l'indicateur « Santé HCP ».", worst: "desc" },
+  hcp_health: { label: "Santé : distance déclarée au RGPH 2024", seg: "Santé HCP", prop: "hcp_health_med_km", provKey: "hcp_health_med_km", stops: [3, 6, 9, 12], unit: "km", ramp: RAMP,
+            def: "Distance moyenne des logements du douar au centre de santé, déclarée au RGPH 2024 (HCP) ; médiane des douars de la commune dont le profil est publié. Donnée officielle, tous douars confondus.", worst: "desc" },
+  paved: { label: "Route goudronnée à moins de 2 km", seg: "Route goudronnée", prop: "hcp_paved_2km_pct", provKey: "hcp_paved_2km_pct", stops: [40, 60, 80, 95], unit: "%", ramp: SEQ_GREEN,
+            def: "Part de la population des douars dont la distance moyenne déclarée au RGPH 2024 vers une route goudronnée est d'au plus 2 km : la définition du RAI (ODD 9.1.1) appliquée aux données officielles du HCP.", worst: "asc" },
+  population: { label: "Population des douars", seg: "Population", prop: "population", stops: [5000, 10000, 15000, 25000], unit: "hab.", ramp: SEQ_POPULATION,
                 def: "Population RGPH 2024 des douars de la commune (rurale, hors centres urbains).", worst: "desc" },
-  coverage: { label: "Couverture des données", prop: "coverage_pct", stops: [40, 60, 80, 95], unit: "%", ramp: SEQ_GREEN,
-              def: "Part de la population des douars dont le point est localisé.", worst: "asc" },
+  coverage: { label: "Couverture des données", seg: "Couverture", prop: "coverage_pct", stops: [40, 60, 80, 95], unit: "%", ramp: SEQ_GREEN,
+              def: "Part des douars de la commune qui ont un point (OpenStreetMap ou GeoNames).", worst: "asc" },
 };
 const state = {
   page: "regionale", province: null, commune: null, selected: null, basemap: "standard", pitched: false,
-  popMin: 0, maxKm: null, indicator: "s", regionInd: "school", openSub: null,
+  popMin: 0, maxKm: null, indicator: "s", regionInd: "paved", openSub: null,
   layers: { edu: true, health: true, douars: true, roads: true, access: false, terrain: true, limits: true,
             sub: { edu: Object.fromEntries(Object.keys(SUB.edu).map((k) => [k, true])), health: Object.fromEntries(Object.keys(SUB.health).map((k) => [k, true])),
                    roads: { major: true, secondary: true, tertiary: true, local: true, other: false }, provinces: true, communes: true },
@@ -73,15 +75,15 @@ const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 const map = new maplibregl.Map({
   container: "map", bounds: [[-6.3, 34.45], [-3.75, 35.95]], fitBoundsOptions: { padding: 30 }, minZoom: 5.5, maxZoom: 17, maxPitch: 70, attributionControl: false,
   style: { version: 8, glyphs: `${location.origin}/vendor/glyphs/{fontstack}/{range}.pbf`, sources: {
-    sat: { type: "raster", tiles: [`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 18, attribution: "Imagerie © Esri, Maxar, Earthstar Geographics" },
-    "std-dark": { type: "raster", tiles: [`${ESRI}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16, attribution: "Fond © Esri, HERE, Garmin, © OpenStreetMap" },
-    "std-light": { type: "raster", tiles: [`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16, attribution: "Fond © Esri, HERE, Garmin, © OpenStreetMap" },
+    sat: { type: "raster", tiles: [`${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 18, attribution: "Imagerie © Esri, Maxar" },
+    "std-dark": { type: "raster", tiles: [`${ESRI}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16, attribution: "Fond © Esri" },
+    "std-light": { type: "raster", tiles: [`${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16, attribution: "Fond © Esri" },
     relief: { type: "raster", tiles: [`${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 18, attribution: "Topographie © Esri" },
     "lab-sat": { type: "raster", tiles: [`${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 18 },
     "lab-dark": { type: "raster", tiles: [`${ESRI}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16 },
     "lab-light": { type: "raster", tiles: [`${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16 },
     dem: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, encoding: "terrarium", maxzoom: 13,
-           attribution: "Relief : AWS Terrain Tiles (SRTM, Copernicus…)" } },
+           attribution: "Relief AWS Terrain Tiles" } },
     layers: [{ id: "bg-paper", type: "background", paint: { "background-color": "#ece8e0" } },
              { id: "bg-sat", type: "raster", source: "sat", layout: { visibility: "none" }, paint: { "raster-saturation": 0.08, "raster-contrast": 0.06 } },
              { id: "bg-std-dark", type: "raster", source: "std-dark", layout: { visibility: "none" } },
@@ -89,8 +91,14 @@ const map = new maplibregl.Map({
              { id: "bg-relief", type: "raster", source: "relief", layout: { visibility: "none" } },
              { id: "hillshade", type: "hillshade", source: "dem", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#3b342c", "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#5a5146" } }] },
 });
+// La carte est prête dès que son style est chargé : les couches RifAccess peuvent être ajoutées même si les fonds
+// de carte (Esri, relief) ne répondent pas, par exemple sans connexion. On ne dépend pas de l'événement « load ».
+const mapReady = new Promise((resolve) => {
+  const check = () => (map.isStyleLoaded() ? resolve() : setTimeout(check, 150));
+  map.once("load", resolve); check();
+});
 map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
-map.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: "HCP RGPH 2024 · data.gov.ma (ODbL) · © contributeurs OpenStreetMap" }), "bottom-right");
+map.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: "HCP RGPH 2024 · data.gov.ma · © OpenStreetMap" }), "bottom-right");
 new ResizeObserver(() => map.resize()).observe($("#mapwrap"));
 const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: "280px" });
 
@@ -341,7 +349,7 @@ function bboxOf(features) {
   features.forEach((f) => walk(f.geometry.coordinates));
   return [[b[0], b[1]], [b[2], b[3]]];
 }
-const pad = () => ({ top: 70, bottom: 60, left: state.page === "carte" && !$("#layers").classList.contains("collapsed") ? 290 : 50, right: 60 });
+const pad = () => ({ top: 70, bottom: 60, left: state.page === "carte" && !$("#layers").classList.contains("collapsed") ? 290 : 50, right: 130 });
 function setTerritory(province, commune = null, fly = true) {
   state.province = province || null; state.commune = commune || null;
   if (state.selected?.type === "commune" && !commune) state.selected = null;
@@ -433,7 +441,7 @@ function renderToolbar() {
       <button class="btn ghost" id="resetBtn" title="Réinitialiser les filtres">Réinitialiser</button>`;
   } else if (P === "regionale") {
     h = `<div class="tb-title">Vue d'ensemble</div><span class="meta">RGPH 2024 · ${DATA.meta.region.n_provinces} ${DATA.meta.region.n_provinces === 1 ? "province ou préfecture" : "provinces et préfectures"}</span><div class="grow"></div>
-      <span class="field">Indicateur</span><div class="seg" id="regInd">${Object.entries(REGION_IND).map(([k, v]) => `<button data-v="${k}" class="${k === state.regionInd ? "on" : ""}">${v.label.replace("Accessibilité à l'", "").replace("Accessibilité à la ", "").replace("Proximité du réseau routier", "Route").replace("Population des douars", "Population").replace("Couverture des données", "Couverture").replace(/^./, (c) => c.toUpperCase())}</button>`).join("")}</div>
+      <span class="field">Indicateur</span><div class="seg" id="regInd">${Object.entries(REGION_IND).map(([k, v]) => `<button data-v="${k}" class="${k === state.regionInd ? "on" : ""}">${v.seg}</button>`).join("")}</div>
       <span class="sep"></span>${territorySelects(false)}`;
   } else if (P === "accessibilite") {
     h = `<div class="tb-title">Analyse</div><span class="sep"></span>
@@ -609,7 +617,7 @@ function proposalPanel() {
   const names = new Map(DATA.douars.features.map(f => [f.properties.k, f.properties.n]));
   const detail = r.changes.map(d => '<tr><td>' + esc(names.get(d.key) || d.key) + '</td><td>' +
     (d.before_m === null ? "Sans trajet" : fmt(d.before_m / 1000, 2)) + '</td><td>' + fmt(d.after_m / 1000, 2) + '</td></tr>').join("");
-  const counts = group => fmt(group.douars) + " douars · " + fmt(group.population) + " hab.";
+  const counts = group => fmt(group.douars) + (group.douars > 1 ? " douars · " : " douar · ") + fmt(group.population) + " hab.";
   return ctxShell(head, '<div class="rows">' +
     row("route", "Longueur proposée", kmv(r.length_m / 1000, 2)) +
     row("trending-down", "Trajet raccourci", counts(r.shorter)) +
@@ -723,7 +731,8 @@ function regionalPanel() {
   const byProv = provs.map((p) => {
     const ds = loc.filter((x) => x.p === p), cs = DATA.communes.features.map((f) => f.properties).filter((x) => x.province === p);
     let v;
-    if (c.douar) v = median(ds.map((x) => x[c.douar]));
+    if (c.provKey) v = DATA.meta.province_stats?.[p]?.[c.provKey] ?? null;
+    else if (c.douar) v = median(ds.map((x) => x[c.douar]));
     else if (c.prop === "population") v = cs.reduce((a, x) => a + (x.population || 0), 0);
     else { const pop = cs.reduce((a, x) => a + (x.population || 0), 0), pl = ds.reduce((a, x) => a + x.pop, 0); v = pop ? 100 * pl / pop : null; }
     return { p, v };
@@ -740,7 +749,7 @@ function regionalPanel() {
       <div class="note">${c.label} : <b>${x[c.prop] === null || x[c.prop] === undefined ? "pas de donnée" : fmt(x[c.prop], dec) + " " + c.unit}</b></div></div>`;
   }
   const head = `<div class="t"><h2>${c.label}</h2><div class="sub">${esc(c.def)}</div></div>`;
-  const body = `${sel}<div><div class="sec-title">Par province${c.douar ? " (médiane des douars)" : ""}</div><div class="bars">${byProv.map((x) => `<div class="bar" data-prov-only="${esc(x.p)}" title="Centrer sur ${esc(x.p)}"><span class="lab">${esc(x.p)}</span><div class="track"><div class="fill" style="width:${100 * (x.v || 0) / max}%;background:${colorOf(x.v)}"></div></div><span class="v">${x.v === null ? "—" : fmt(x.v, c.unit === "hab." ? 0 : 1)}</span></div>`).join("")}</div></div>
+  const body = `${sel}<div><div class="sec-title">Par province${c.douar ? " (médiane des douars)" : c.provKey ? " (douars au profil publié)" : ""}</div><div class="bars">${byProv.map((x) => `<div class="bar" data-prov-only="${esc(x.p)}" title="Centrer sur ${esc(x.p)}"><span class="lab">${esc(x.p)}</span><div class="track"><div class="fill" style="width:${100 * (x.v || 0) / max}%;background:${colorOf(x.v)}"></div></div><span class="v">${x.v === null ? "—" : fmt(x.v, c.unit === "hab." ? 0 : 1)}</span></div>`).join("")}</div></div>
     <div><div class="sec-title">${c.worst === "asc" ? "Communes les moins couvertes" : c.prop === "population" ? "Communes les plus peuplées" : "Communes les moins bien desservies"}${state.province ? " · " + esc(state.province) : ""}</div>
       <div class="mini-list">${coms.map((x, i) => `<button data-code="${x.code}" data-prov="${esc(x.province)}" class="${x.code === state.commune ? "on" : ""}"><span class="rank">${i + 1}</span><span class="nm">${esc(x.name || x.name_ar)}<small>${esc(x.province)}</small></span><span class="val">${fmt(x[c.prop], dec)} ${c.unit}</span></button>`).join("")}</div></div>`;
   const foot = state.province || state.commune ? `<button class="btn block" id="backRegion">Retour à la région</button>` : "";
@@ -764,6 +773,13 @@ function accessRows() {
   const ind = accessInd();
   return DATA.douars.features.map((f) => f.properties).filter((x) => (!state.province || x.p === state.province) && (!state.commune || x.cc === state.commune)).map((x) => ({ ...x, v: x[ind] }));
 }
+function accessCaveat() {
+  if (state.access.service === "health" && state.province !== "Chefchaouen")
+    return "Hors Chefchaouen, OpenStreetMap ne recense qu'une partie des centres de santé : ces distances sont des majorants. Distance officielle : Vue régionale, indicateur Santé HCP.";
+  if (state.access.service === "school")
+    return "Écoles cartographiées, tous niveaux confondus ; les unités satellites du primaire n'y figurent pas. Distance officielle au primaire : fiche du douar, distances déclarées au RGPH 2024.";
+  return "";
+}
 function accessPanel() {
   const rows = accessRows(), t = state.access.threshold, ind = accessInd();
   const far = rows.filter((x) => x.v !== null && x.v > t), none = rows.filter((x) => x.v === null);
@@ -773,6 +789,7 @@ function accessPanel() {
   const body = `<div class="pair"><div class="stat"><small>Douars concernés</small><b>${fmt(far.length)}</b><div class="note">sur ${fmt(rows.length)} localisés</div></div>
       <div class="stat"><small>Population concernée</small><b>${fmt(popFar)}</b><div class="note">${fmt(100 * popFar / Math.max(popAll, 1), 1)} % de la population des douars localisés</div></div></div>
     <div class="rows">${row("sigma", "Distance médiane (tous les douars)", kmv(median(rows.map((x) => x.v)), 2))}${row("circle-help", "Sans distance calculée", fmt(none.length))}</div>
+    ${accessCaveat() ? `<p class="meta">${accessCaveat()}</p>` : ""}
     <div><div class="sec-title">Les 5 douars les moins bien desservis</div><div class="mini-list">${top.map((x, i) => `<button data-k="${x.k}"><span class="rank">${i + 1}</span><span class="nm"><span class="ar">${esc(x.n)}</span><small>${esc(x.c)} · ${fmt(x.pop)} hab.</small></span><span class="val">${fmt(x.v, 1)} km</span></button>`).join("") || '<span class="meta">Aucun douar au-delà du seuil.</span>'}</div></div>`;
   return ctxShell(head, body, `<button class="btn block" id="allRes" ${far.length ? "" : "disabled"}>Voir tous les résultats (${fmt(far.length)})</button>`);
 }
@@ -830,7 +847,7 @@ function resiliencePanel() {
   const list = r.affected.slice(0, 5);
   const head = `<div class="t"><h2>Analyse de la coupure</h2><div class="sub">${esc(state.res.segment?.name || state.res.segment?.ref || state.res.segment?.osm)} fermé (simulation) · accès ${svc === "health" ? "à la santé" : "à l'éducation"}</div></div>`;
   const body = `<div class="pair"><div class="stat"><small>Population affectée</small><b>${fmt(x.population_affected)}</b></div><div class="stat"><small>Douars déconnectés</small><b>${fmt(x.douars_lost)}</b></div>
-      <div class="stat"><small>Allongement moyen</small><b>${x.douars_longer ? fmt(x.mean_extra_km, 1) : "—"}</b><div class="note">${x.douars_longer ? `km · ${fmt(x.douars_longer)} douars` : "aucun"}</div></div>
+      <div class="stat"><small>Allongement moyen</small><b>${x.douars_longer ? fmt(x.mean_extra_km, 1) : "—"}</b><div class="note">${x.douars_longer ? `km · ${fmt(x.douars_longer)} douar${x.douars_longer > 1 ? "s" : ""}` : "aucun"}</div></div>
       <div class="stat"><small>Itinéraire alternatif</small><b style="font-size:18px">${anyAlt ? "Disponible" : x.douars_lost ? "Aucun" : "—"}</b></div></div>
     ${!x.douars_lost && !x.douars_longer ? '<div class="note-box">Aucun douar affecté pour ce service : un itinéraire équivalent existe ou le tronçon n\'est sur aucun plus court chemin.</div>' : ""}
     ${list.length ? `<div><div class="sec-title">Douars affectés — choisir un itinéraire</div><div class="mini-list">${list.map((a, i) => `<button data-k="${a.k}" class="${a.k === state.res.douar ? "on" : ""}"><span class="rank">${i + 1}</span><span class="nm"><span class="ar">${esc(a.n)}</span><small>${fmt(a.pop)} hab.</small></span><span class="val">${a.lost ? '<span class="badge bad">perdu</span>' : `+${fmt(a.after_km - a.before_km, 1)} km`}</span></button>`).join("")}</div></div>` : ""}
@@ -979,7 +996,7 @@ wireSearch($("#globalSearch"), $("#searchResults"));
     const go = () => { addLayers(); map.fitBounds([[region.bounds[0], region.bounds[1]], [region.bounds[2], region.bounds[3]]], { padding: 40, duration: 0 }); $(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"); window.addEventListener("hashchange", route); route(); progress(false);
       // recadrage une fois la mise en page stabilisée (indicateurs, panneau)
       requestAnimationFrame(() => { map.resize(); map.fitBounds([[region.bounds[0], region.bounds[1]], [region.bounds[2], region.bounds[3]]], { padding: 30, duration: 0 }); }); };
-    map.loaded() ? go() : map.on("load", go);
+    mapReady.then(go);
     if (meta.engine !== "prêt") pollEngine();
   } catch (e) { progress(false); $("#toolbar").innerHTML = `<span class="badge bad">Données indisponibles : ${esc(e.message)}</span><span class="meta">Lancer le pipeline (python -m rifaccess.pipeline) puis redémarrer l'API.</span>`; }
 })();

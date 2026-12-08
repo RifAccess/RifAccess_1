@@ -1,6 +1,6 @@
 # Application RifAccess · Guide du tableau de bord
 
-Le tableau de bord permet de partir d’une commune, de repérer les douars éloignés des écoles ou des soins, puis d’examiner leur itinéraire. **Le pilote de Tanger-Assilah couvre 149 douars et 89 346 habitants.** Ce guide explique comment ouvrir le bon jeu de données, retrouver un résultat à l’écran et déterminer où intervenir si une valeur paraît incohérente. [Présentation du projet](../README.md) · [Sources et méthode](../data/README.md)
+Le tableau de bord permet de partir d’une commune, de repérer les douars éloignés des écoles ou des soins, puis d’examiner leur itinéraire. **Le calcul de référence couvre les 3 017 douars de la région, dont 2 237 localisés qui regroupent 1 068 350 des 1 382 463 habitants.** Ce guide explique comment ouvrir le bon jeu de données, retrouver un résultat à l’écran et déterminer où intervenir si une valeur paraît incohérente. [Présentation du projet](../README.md) · [Sources et méthode](../data/README.md)
 
 ## Structure de l’application
 
@@ -24,34 +24,21 @@ app/
 
 Pour suivre une valeur de la carte jusqu’à sa source, partir du panneau dans [app.js](web/js/app.js), retrouver sa route dans [main.py](api/main.py), puis la table chargée dans [store.py](api/store.py). Le calcul en amont se trouve dans le [paquet Python rifaccess](../rifaccess/).
 
-## Démarrer le pilote sur un poste équipé
+## Démarrer
 
-Depuis la racine du dépôt, disposer de Python avec les dépendances de [requirements.txt](../requirements.txt), des fichiers préparés sous `data/confidential/tanger_assilah_pilot/`, des tables régionales sous `data/processed/` et des limites externes `data/external/morocco-communes/`. Sur un nouveau poste, le clone fournit le code, les tables régionales et les captures. Pour faire fonctionner le pilote interactif, il faut aussi récupérer le lot de travail auprès de l’équipe. [Préparation du lot pilote](../data/README.md#reproduire-le-calcul-du-pilote)
+L’application lit les sorties du calcul : suivre d’abord la section [Reproduire le calcul](../README.md#reproduire-le-calcul) de la présentation du projet. Puis, depuis la racine du dépôt, environnement Python activé :
 
-Dans PowerShell, créer l’environnement s’il manque, puis installer les dépendances.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```bash
+python -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Lancer le serveur depuis la même racine.
+Ouvrir [le tableau de bord](http://127.0.0.1:8000/). Pour vérifier ce que le serveur a réellement chargé :
 
-```powershell
-$env:RIFACCESS_DATASET = "tanger-assilah"
-.\.venv\Scripts\python.exe -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
+```bash
+python -c "import json, urllib.request as u; m = json.load(u.urlopen('http://127.0.0.1:8000/api/meta')); print(m['run']['dataset'], m['run']['data_mode'], m['run']['coordinates_source'], m['region']['n_douars'], m['region']['n_located'], m['region']['population'], m['engine'])"
 ```
 
-Ouvrir [le tableau de bord](http://127.0.0.1:8000/). Le badge **Pilote Tanger-Assilah** identifie la bonne exécution. Pour vérifier ce que le serveur a réellement chargé, ouvrir une deuxième fenêtre PowerShell.
-
-```powershell
-$m = Invoke-RestMethod 'http://127.0.0.1:8000/api/meta'
-$m.run | Select-Object dataset, data_mode, coordinates_source, run_at_utc
-$m.region | Select-Object n_douars, n_located, population
-$m.engine
-```
-
-Pour l’exécution de référence du 30 novembre 2026, attendre `tanger-assilah`, `REEL`, `official_coordinates`, puis **149 recensés, 149 localisés et 89 346 habitants**. Le moteur réseau se prépare en arrière-plan. L’état `prêt` permet de demander des itinéraires et de tester une fermeture. Pour arrêter le serveur, utiliser **Ctrl+C** dans sa fenêtre.
+Pour le calcul de référence du 8 décembre 2026, attendre `standard`, `REEL`, `mission1`, puis **3 017 recensés, 2 237 localisés et 1 382 463 habitants**. Le moteur réseau se prépare en arrière-plan, en une dizaine de secondes. L’état `prêt` permet de demander des itinéraires et de tester une fermeture. Pour arrêter le serveur, utiliser **Ctrl+C** dans sa fenêtre.
 
 ### Comment le jeu actif est choisi
 
@@ -78,9 +65,9 @@ FastAPI sert l’interface et l’API sur le même port. Aucun build npm n’est
 
 Les quatre compteurs en tête d’écran décrivent le **jeu chargé** : population rurale des douars, douars localisés (avec la part de population qu’ils représentent), part de la population à moins de 2 km d’une route goudronnée selon les distances déclarées au RGPH 2024 (la définition du RAI, ODD 9.1.1, appliquée aux données officielles) et RAI proxy calculé sur OpenStreetMap, pistes comprises. L’écart entre les deux derniers montre ce que la seule présence d’une voie ne dit pas. Survoler un compteur affiche sa définition.
 
-Choisir **Éducation**, **Santé**, **Route**, **Population** ou **Couverture** pour changer la couleur des communes et le classement du panneau latéral. Pour l’école et les soins, la couleur représente la médiane des distances routières des douars localisés. Pour la route, elle représente la distance directe médiane à une voie éligible. Lire la légende après chaque changement : les unités et les classes varient selon l’indicateur.
+Choisir **École**, **Santé**, **Santé HCP**, **Route goudronnée**, **Population** ou **Couverture** pour changer la couleur des communes et le classement du panneau latéral. L’écran s’ouvre sur **Route goudronnée**, le RAI calculé sur les distances déclarées au RGPH 2024. **Santé HCP** donne la distance déclarée au centre de santé. **École** et **Santé** donnent la médiane des distances par la route des douars localisés : hors Chefchaouen, OpenStreetMap ne recense qu’une partie des établissements de santé, et les unités satellites du primaire n’y figurent pas. Lire la légende après chaque changement : les unités et les classes varient selon l’indicateur.
 
-Cliquer sur une commune, sur une ligne du classement ou sur une barre provinciale pour cadrer le territoire. **Retour à la région** rétablit la vue d’ensemble. Sur le pilote, sélectionner **Éducation**, puis **Dar Chaoui**, permet de retrouver sa médiane communale de **8,2 km**.
+Cliquer sur une commune, sur une ligne du classement ou sur une barre provinciale pour cadrer le territoire. **Retour à la région** rétablit la vue d’ensemble. Avec **Route goudronnée**, la commune la moins couverte de la région est **Ouaouzgane**, à Chefchaouen : **11,5 %** de sa population à moins de 2 km d’une route goudronnée.
 
 ### Carte
 
@@ -105,9 +92,11 @@ Cliquer sur une commune, sur une ligne du classement ou sur une barre provincial
 2. Déplacer le **seuil de 0,5 à 30 km**, par pas de 0,5 km. Les points au-delà du seuil ressortent sur la carte. Le panneau donne leur nombre, leur population, la médiane des distances et l’effectif sans distance calculée.
 3. Examiner les cinq douars les plus éloignés parmi ceux au-delà du seuil. **Voir tous les résultats** ouvre la liste paginée, triable par population ou par distance. Sélectionner une ligne pour ouvrir la fiche du douar.
 
-Sur le pilote entier, **Éducation → Réseau routier → 5 km** donne **51 douars et 17 691 habitants**. Le pourcentage affiché, **19,8 %**, se rapporte à la population localisée du territoire sélectionné. Dans la fiche de **بني حكيم** à Dar Chaoui, les trajets atteignent **12,51 km** vers une école et **26,20 km** vers les soins.
+Sous les résultats, une note rappelle la limite des établissements recensés pour le service choisi.
 
-![Analyse réelle des douars situés à plus de cinq kilomètres d’une école par la route](../docs/images/accessibilite.png)
+Sur la province de Chefchaouen, **Santé → Réseau routier → 5 km** donne **442 douars et 181 821 habitants**. Le pourcentage affiché, **67,1 %**, se rapporte à la population localisée du territoire sélectionné. Le douar le plus éloigné, **الهوتة** à Tanaqoub, est à **37,8 km** par la route.
+
+![Douars de Chefchaouen à plus de 5 km d’un établissement de santé par la route](../docs/images/accessibilite.png)
 
 ## Tester une liaison routière proposée
 
@@ -139,23 +128,23 @@ Les itinéraires alternatifs dépendent de la dernière fermeture traitée par l
 | **Sources** | Retrouver les producteurs, dates et indications de licence, les fournisseurs de fonds cartographiques, le mode de données, la date du calcul et le système de coordonnées. |
 | **Méthodologie** | Relire les définitions des distances, du RAI Proxy et de la surface d’accessibilité. La table des contrôles indique le statut et le nombre de cas signalés pour chaque vérification du pipeline. |
 
-## Tests sur le pilote de Tanger-Assilah
+## Exemples sur le calcul de référence
 
-### Simulation · Une liaison améliore-t-elle l’accès à l’école ?
+### Simulation · Relier إغران à la route voisine
 
-Dans **Simulation**, choisir **Éducation** et un seuil de **5 km**. La liaison testée relie les sommets proches de `(−5,78403 ; 35,62181)` et `(−5,79282 ; 35,65754)` (longitude, latitude). Après les deux clics, sélectionner **Calculer l’effet**. La ligne violette indique la liaison hypothétique de **4,04 km**. Les cercles portent la population des douars et les pictogrammes bleus situent les écoles.
+Dans **Simulation**, choisir **Santé** et un seuil de **5 km**. La liaison testée relie les sommets proches de `(−4,81198 ; 34,93050)`, au douar إغران de la commune de Tamorot, et `(−4,78562 ; 34,93650)`, en longitude et latitude. Après les deux clics, sélectionner **Calculer l’effet**. La ligne indique la liaison hypothétique de **2,50 km**.
 
-![Simulation à Tanger-Assilah : liaison proposée en violet et comparaison de l’accès à l’école avant et après son ajout](../docs/images/simulation-liaison.png)
+![Simulation près d’إغران : liaison proposée et comparaison de l’accès aux soins avant et après son ajout](../docs/images/simulation-liaison.png)
 
-**Résultat vérifié.** Le trajet scolaire raccourcit pour **3 douars (1 161 habitants)**. Parmi eux, **2 douars (520 habitants)** entrent dans le rayon de desserte de 5 km par la route. La population à portée de l’école passe de **71 655 à 72 175 habitants**. Le troisième douar bénéficie d’un trajet plus court qui reste supérieur au seuil.
+**Résultat vérifié.** Le trajet vers les soins raccourcit pour **4 douars, 5 336 habitants**. إغران, **1 243 habitants**, passe sous le seuil de 5 km par la route. Sur la région, la population à moins de 5 km d’un établissement de santé par la route passe de **155 406 à 156 649 habitants**.
 
-### Résilience · Que se passe-t-il si la piste ferme à Al Manzla ?
+### Résilience · Que se passe-t-il si la RP4111 ferme ?
 
-Dans **Résilience**, choisir **Santé**, zoomer près de `(−5,83678 ; 35,50140)` et sélectionner la piste OSM `way/733538829`. Cliquer sur **Simuler la fermeture**. La carte montre en rouge le tronçon fermé et le douar affecté à son extrémité.
+Dans **Résilience**, choisir **Santé**, zoomer près de `(−5,03391 ; 35,08879)` dans la commune de Bni Selmane et sélectionner la RP4111, voie OSM `way/136184192`, 16,0 km. Cliquer sur **Simuler la fermeture**. La carte montre en rouge le tronçon fermé, les douars qui perdent l’accès et ceux dont le trajet s’allonge.
 
-![Résilience à Al Manzla : piste fermée en rouge et panneau indiquant un douar déconnecté de 60 habitants](../docs/images/resilience-coupure.png)
+![Résilience : fermeture de la RP4111 et douars privés d’accès aux soins](../docs/images/resilience-coupure.png)
 
-**Résultat vérifié.** Pour **1 douar de 60 habitants**, le modèle ne trouve plus de chemin vers un établissement de santé. Le panneau indique **« Itinéraire alternatif : Aucun »**. Il s’agit de l’effet de la fermeture hypothétique sur le réseau cartographié.
+**Résultat vérifié.** **13 858 habitants** sont affectés. Pour **16 douars, 5 825 habitants**, le modèle ne trouve plus de chemin vers un établissement de santé ; **15 douars** gardent un trajet, plus long de **11,3 km** en moyenne. Il s’agit de l’effet d’une fermeture hypothétique sur le réseau cartographié.
 
 ## De la requête au chiffre affiché
 
@@ -165,7 +154,7 @@ Le [magasin de données](api/store.py) lit les GeoPackages et les CSV au démarr
 | --- | --- |
 | Identifier l’exécution et le périmètre | `GET /api/meta` donne notamment le jeu, le mode, la date et l’état du moteur. `GET /api/summary` donne les effectifs et la population, avec filtres facultatifs `province` et `commune`. |
 | Charger les couches | `GET /api/region`, `/api/provinces`, `/api/communes`, `/api/douars`, `/api/facilities` et `/api/roads` alimentent la carte. |
-| Retrouver une fiche | `GET /api/search?q=Dar%20Chaoui` recherche à partir de deux caractères. Le champ `k` d’un résultat donne la clé à passer à `GET /api/douars/{key}`. |
+| Retrouver une fiche | `GET /api/search?q=Tamorot` recherche à partir de deux caractères. Le champ `k` d’un résultat donne la clé à passer à `GET /api/douars/{key}`. |
 | Vérifier un trajet | `GET /api/route/{key}?service=school` ou `service=health` renvoie le statut et, si accessible, la distance `network_km`, la destination et le chemin en longitude/latitude. |
 | Consulter les contrôles | `GET /api/quality` expose les contrôles du jeu actif. Les métadonnées et l’image d’une surface de distance sont servies par `/api/surface/{service}/meta` et `/api/surface/{service}.png`. |
 | Comparer avant et après fermeture | `POST /api/resilience` reçoit `segments` (liste d’identifiants entiers de tronçons) et `service`. `GET /api/resilience/route/{key}` renvoie le trajet du dernier scénario en mémoire pour le service demandé. Une nouvelle fermeture remplace ce scénario pour les utilisateurs du même processus. |
@@ -174,7 +163,7 @@ Le [magasin de données](api/store.py) lit les GeoPackages et les CSV au démarr
 
 | Symptôme | Vérification |
 | --- | --- |
-| Échec au démarrage, fichier introuvable | Lire le chemin dans l’erreur. Vérifier le lot pilote, les livrables régionaux et le dossier des limites externes. Un classeur déposé seul ne génère pas les tables. |
+| Échec au démarrage, fichier introuvable | Lire le chemin dans l’erreur. Vérifier les entrées listées dans le [guide des données](../data/README.md) et relancer le calcul. Un classeur déposé seul ne génère pas les tables. |
 | Le fond reste uni | Les fonds Esri et le relief demandent une connexion ; les couches RifAccess restent affichées sans elle. Tester séparément `/api/meta` pour savoir si le serveur répond. |
 | Un itinéraire renvoie HTTP 503 | Consulter `engine` et `engine_error` dans les métadonnées. Attendre si le moteur se prépare ; examiner l’erreur si sa construction a échoué. |
 | Le trajet alternatif renvoie HTTP 409 | Lancer d’abord une fermeture sur le même serveur puis demander le trajet pour le service étudié. |
@@ -184,6 +173,6 @@ Le [magasin de données](api/store.py) lit les GeoPackages et les CSV au démarr
 
 La [structure HTML](web/index.html) définit navigation et panneaux. Les [styles](web/css/) et [ressources de marque](web/branding/) gèrent leur présentation. Les calculs de fermeture sont isolés dans [resilience.py](../rifaccess/resilience.py). Pour vérifier une modification liée aux données, commencer par les [tests du magasin et de l’API](../tests/test_app_store.py) (jeu de test fictif réservé aux tests, jamais chargé par l’application), puis refaire le parcours de lecture ci-dessus sur les données réelles.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q tests/test_app_store.py tests/test_resilience.py
+```bash
+python -m pytest -q tests/test_app_store.py tests/test_resilience.py
 ```

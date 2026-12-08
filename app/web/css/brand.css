@@ -281,3 +281,7 @@ table.tbl tr.click:hover td { background: var(--accent-soft); }
 .maplibregl-ctrl-attrib.maplibregl-ctrl { background: var(--glass) !important; color: var(--muted) !important; font-size: 10px; padding: 1px 6px; border-radius: 4px 0 0 0; max-width: 60%; }
 .legend { bottom: 48px; }
 @media (max-width: 650px) { .legend { bottom: 48px; } .maplibregl-ctrl-attrib.maplibregl-ctrl { max-width: 100%; } }
+/* bas de carte dégagé : l'avertissement passe en haut, l'attribution reste sur une ligne */
+.provisional { top: 14px; bottom: auto; }
+.maplibregl-ctrl-attrib.maplibregl-ctrl { white-space: nowrap; max-width: none; }
+@media (max-width: 900px) { .provisional { display: none; } }
