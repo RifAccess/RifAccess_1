@@ -3,7 +3,7 @@
     uvicorn app.api.main:app --host 127.0.0.1 --port 8000
 
 Données : sorties du pipeline sur données réelles (python -m rifaccess.pipeline). Le moteur de résilience se construit en arrière-plan
-au démarrage (~20 s) ; /api/meta indique quand il est prêt.
+au démarrage (~20 s), ou à la première requête qui en a besoin ; /api/meta indique quand il est prêt.
 """
 import gzip
 import json
@@ -33,26 +33,48 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 S: Store = None
 ENGINE = {"status": "en préparation", "engine": None, "error": None}
 CACHE = {}
+_ENGINE_LOCK = threading.Lock()
 
 
 def _build_engine():
-    try:
-        d = S.douars_work[S.douars_work["analysable"].astype(bool)].reset_index(drop=True)
-        roads = S.roads_work[S.roads_work["eligible"].astype(bool)]
-        ENGINE["engine"] = ResilienceEngine(roads, d, S.facilities_work, S.cfg["snap_tolerance_m"])
-        ENGINE["douars"] = d
-        ENGINE["status"] = "prêt"
+    """Construit le moteur réseau une seule fois, même si plusieurs fils le demandent en même temps."""
+    with _ENGINE_LOCK:
+        if ENGINE["engine"] is not None or ENGINE["error"] is not None:
+            return
+        try:
+            d = S.douars_work[S.douars_work["analysable"].astype(bool)].reset_index(drop=True)
+            roads = S.roads_work[S.roads_work["eligible"].astype(bool)]
+            engine = ResilienceEngine(roads, d, S.facilities_work, S.cfg["snap_tolerance_m"])
+            ENGINE["douars"] = d
+            ENGINE["engine"] = engine
+            ENGINE["status"] = "prêt"
+        except Exception as e:  # l'API reste utilisable sans le module de résilience
+            ENGINE["status"], ENGINE["error"] = "erreur", str(e)
+
+
+def _engine():
+    """Moteur réseau, construit à la demande s'il n'est pas prêt. Sur un hébergement serverless (Vercel),
+    l'instance peut être gelée entre deux requêtes et le fil de démarrage ne pas avoir fini."""
+    if ENGINE["engine"] is None:
+        _build_engine()
+    return ENGINE["engine"]
+
+
+def _prepare():
+    _build_engine()
+    if ENGINE["engine"] is not None:
         for s in ("school", "health"):   # surfaces préparées d'avance (quelques secondes chacune)
-            _surface(s)
-    except Exception as e:  # l'API reste utilisable sans le module de résilience
-        ENGINE["status"], ENGINE["error"] = "erreur", str(e)
+            try:
+                _surface(s)
+            except Exception:  # la surface sera recalculée à la première requête
+                pass
 
 
 @asynccontextmanager
 async def lifespan(_):
     global S
     S = Store()
-    threading.Thread(target=_build_engine, daemon=True).start()
+    threading.Thread(target=_prepare, daemon=True).start()
     threading.Thread(target=_warm, daemon=True).start()
     yield
 
@@ -301,7 +323,7 @@ def road(i: int):
 @app.get("/api/route/{key}")
 def route(key: str, service: str = "school"):
     """Chemin réseau calculé (situation de référence) d'un douar vers l'établissement le plus proche."""
-    eng = ENGINE["engine"]
+    eng = _engine()
     if eng is None:
         raise HTTPException(503, f"Moteur réseau {ENGINE['status']}")
     d = ENGINE["douars"]
@@ -368,7 +390,7 @@ def _png_rgba(rgba):
 def _surface(service):
     key = f"surface_{service}"
     if key not in CACHE:
-        eng = ENGINE["engine"]
+        eng = _engine()
         region = gpd.GeoSeries([S.communes.geometry.union_all()], crs="EPSG:4326").to_crs("EPSG:3857").iloc[0]
         x0, y0, x1, y1 = region.bounds
         xs = np.arange(x0 + SURFACE_CELL_M / 2, x1, SURFACE_CELL_M)
@@ -399,14 +421,14 @@ def _surface(service):
 def surface_meta(service: str):
     if service not in ("school", "health"):
         raise HTTPException(404, "Service inconnu")
-    if ENGINE["engine"] is None:
+    if _engine() is None:
         raise HTTPException(503, f"Moteur réseau {ENGINE['status']}")
     return _surface(service)["meta"]
 
 
 @app.get("/api/surface/{service}.png")
 def surface_png(service: str):
-    if service not in ("school", "health") or ENGINE["engine"] is None:
+    if service not in ("school", "health") or _engine() is None:
         raise HTTPException(404 if service not in ("school", "health") else 503, "Surface indisponible")
     return Response(_surface(service)["png"], media_type="image/png", headers={"Cache-Control": "no-cache"})
 
@@ -420,7 +442,7 @@ class RoadProposal(BaseModel):
 
 @app.post("/api/simulation/road")
 def simulate_road(body: RoadProposal):
-    eng = ENGINE["engine"]
+    eng = _engine()
     if eng is None:
         raise HTTPException(503, "Le moteur réseau est en préparation ou indisponible.")
     points = np.asarray(body.endpoints)
@@ -443,7 +465,7 @@ class Closure(BaseModel):
 
 @app.post("/api/resilience")
 def resilience(body: Closure):
-    eng = ENGINE["engine"]
+    eng = _engine()
     if eng is None:
         raise HTTPException(503, f"Moteur de résilience {ENGINE['status']}" + (f" : {ENGINE['error']}" if ENGINE["error"] else ""))
     pos = {sid: k for k, sid in enumerate(eng.segment_ids)}
