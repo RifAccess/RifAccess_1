@@ -1,0 +1,28 @@
+province,distance_reseau,distance_hcp,douars,spearman,mediane_reseau_km,mediane_hcp_km
+Al Hoceïma,health_km,dist_health_centre_km,347,0.18,23.53,7.16
+Chefchaouen,health_km,dist_health_centre_km,481,0.54,8.26,10.0
+Fahs-Anjra,health_km,dist_health_centre_km,119,0.29,19.45,8.0
+Larache,health_km,dist_health_centre_km,293,0.36,22.36,8.12
+M'diq-Fnideq,health_km,dist_health_centre_km,12,0.04,13.09,7.37
+Ouezzane,health_km,dist_health_centre_km,230,-0.09,24.31,7.98
+Tanger-Assilah,health_km,dist_health_centre_km,108,0.02,13.98,5.91
+Tétouan,health_km,dist_health_centre_km,235,0.14,19.65,6.51
+Région Tanger-Tétouan-Al Hoceïma,health_km,dist_health_centre_km,1825,0.14,17.12,7.83
+Al Hoceïma,school_km,dist_primary_school_km,347,0.01,5.48,1.88
+Chefchaouen,school_km,dist_primary_school_km,481,0.13,4.49,1.41
+Fahs-Anjra,school_km,dist_primary_school_km,119,-0.12,3.85,1.08
+Larache,school_km,dist_primary_school_km,293,0.01,5.66,1.0
+M'diq-Fnideq,school_km,dist_primary_school_km,12,-0.67,6.23,1.36
+Ouezzane,school_km,dist_primary_school_km,230,-0.2,12.31,1.47
+Tanger-Assilah,school_km,dist_primary_school_km,108,0.09,3.34,1.42
+Tétouan,school_km,dist_primary_school_km,235,-0.06,5.5,1.35
+Région Tanger-Tétouan-Al Hoceïma,school_km,dist_primary_school_km,1825,0.02,5.39,1.39
+Al Hoceïma,school_km,dist_middle_school_km,347,0.53,5.48,7.41
+Chefchaouen,school_km,dist_middle_school_km,481,0.46,4.49,10.24
+Fahs-Anjra,school_km,dist_middle_school_km,119,0.45,3.85,7.45
+Larache,school_km,dist_middle_school_km,293,0.59,5.66,8.0
+M'diq-Fnideq,school_km,dist_middle_school_km,12,0.73,6.23,7.48
+Ouezzane,school_km,dist_middle_school_km,230,0.32,12.31,7.3
+Tanger-Assilah,school_km,dist_middle_school_km,108,0.6,3.34,5.68
+Tétouan,school_km,dist_middle_school_km,235,0.39,5.5,6.19
+Région Tanger-Tétouan-Al Hoceïma,school_km,dist_middle_school_km,1825,0.42,5.39,7.88

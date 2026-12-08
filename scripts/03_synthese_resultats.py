@@ -3,6 +3,7 @@
 Lit les sorties du pipeline (data/core, data/analytics) et le registre HCP (data/processed), puis écrit :
   data/results/communes_acces.csv    une ligne par commune rurale
   data/results/provinces_acces.csv   une ligne par province ou préfecture, plus la région
+  data/results/validation_hcp.csv    distances réseau comparées aux distances déclarées au RGPH 2024
 et affiche les chiffres clés repris dans le README.
 
     python scripts/03_synthese_resultats.py
@@ -54,6 +55,9 @@ def summarise(g):
         f"pop_sante_plus_{HEALTH_KM}km": int(loc.loc[loc["health_km"] > HEALTH_KM, "population"].sum()),
         "pop_sante_plus_10km": int(loc.loc[loc["health_km"] > 10, "population"].sum()),
         "hcp_route_goudronnee_2km_pct": 100 * known.loc[known["dist_paved_road_km"] <= 2, "population"].sum() / pk if pk else np.nan,
+        "hcp_pop_sante_plus_5km_pct": 100 * known.loc[known["dist_health_centre_km"] > 5, "population"].sum() / pk if pk else np.nan,
+        "hcp_pop_sante_plus_10km_pct": 100 * known.loc[known["dist_health_centre_km"] > 10, "population"].sum() / pk if pk else np.nan,
+        "hcp_douars_publies": len(known),
         "hcp_sante_km_moyenne_ponderee": np.average(known["dist_health_centre_km"].dropna(),
                                                      weights=known.loc[known["dist_health_centre_km"].notna(), "population"])
         if known["dist_health_centre_km"].notna().any() else np.nan,
@@ -62,6 +66,23 @@ def summarise(g):
     out["part_pop_sante_plus_5km_pct"] = 100 * out[f"pop_sante_plus_{HEALTH_KM}km"] / pl if pl else np.nan
     out["part_pop_ecole_plus_3km_pct"] = 100 * out[f"pop_ecole_plus_{SCHOOL_KM}km"] / pl if pl else np.nan
     return pd.Series(out)
+
+
+# distance réseau calculée -> distance moyenne déclarée par le HCP pour le même douar
+VALIDATION = (("health_km", "dist_health_centre_km"), ("school_km", "dist_primary_school_km"),
+              ("school_km", "dist_middle_school_km"))
+
+
+def validation(d):
+    """Accord entre distances réseau et distances déclarées, par province : rang (Spearman) et médianes."""
+    rows = []
+    for net, hcp in VALIDATION:
+        both = d[d[net].notna() & d[hcp].notna()]
+        for prov, g in [*both.groupby("province"), ("Région Tanger-Tétouan-Al Hoceïma", both)]:
+            rows.append({"province": prov, "distance_reseau": net, "distance_hcp": hcp, "douars": len(g),
+                         "spearman": g[net].corr(g[hcp], method="spearman"),
+                         "mediane_reseau_km": g[net].median(), "mediane_hcp_km": g[hcp].median()})
+    return pd.DataFrame(rows)
 
 
 def main():
@@ -80,6 +101,9 @@ def main():
     note = {"calcul": meta.get("run_at_utc"), "positions": meta.get("coordinates_source"),
             "statuts_retenus": meta.get("accepted_match_status"), "seuils_km": {"ecole": SCHOOL_KM, "sante": HEALTH_KM},
             "unite": "agrégats par commune et par province ; distances réseau par la route en km (médianes des douars localisés)"}
+    validation(d).round(2).to_csv(out / "validation_hcp.csv", index=False, encoding="utf-8")
+    note["validation"] = ("validation_hcp.csv : pour chaque douar localisé au profil publié, distance réseau comparée "
+                          "à la distance moyenne déclarée au RGPH 2024 ; corrélation de rang de Spearman et médianes par province")
     (out / "LISEZMOI.json").write_text(json.dumps(note, indent=2, ensure_ascii=False), encoding="utf-8")
     pd.set_option("display.width", 200)
     print(p.round(1).T.to_string())

@@ -103,6 +103,8 @@ def meta():
     rai = {int(r.threshold_m): _num(r.rai_proxy_pct, 3) for r in S.rai.itertuples()}   # l'interface tronque à 1 décimale
     return {"run": S.meta, "region": S.summary(), "rai_proxy_pct": rai, "thresholds_m": S.thresholds,
             "provinces": sorted(S.douars["province"].dropna().unique()),
+            "province_stats": {p: {k: v for k, v in S.summary(province=p).items() if k.startswith("hcp_")}
+                               for p in sorted(S.douars["province"].dropna().unique())},
             "engine": ENGINE["status"], "engine_error": ENGINE["error"],
             "osm": S.osm_meta, "official_services": S.merge_meta}
 
@@ -159,7 +161,8 @@ def communes():
                              school_med_km=_num(x.school_med_m / 1000, 2), health_med_km=_num(x.health_med_m / 1000, 2),
                              road_med_km=_num(x.road_med_m / 1000, 2),
                              school_far_pct=_num(100 * x.school_pop_far / x.pop_located, 1) if x.pop_located else None,
-                             health_far_pct=_num(100 * x.health_pop_far / x.pop_located, 1) if x.pop_located else None)
+                             health_far_pct=_num(100 * x.health_pop_far / x.pop_located, 1) if x.pop_located else None,
+                             hcp_health_med_km=_num(x.hcp_health_med_km, 1), hcp_paved_2km_pct=_num(x.hcp_paved_2km_pct, 1))
             feats.append({"type": "Feature", "geometry": geom(r.geometry.simplify(0.0003), 4), "properties": props})
         return fc(feats)
     return cached("communes", build)
