@@ -1,16 +1,24 @@
-geopandas==1.2.0
-numpy==2.5.4
-openpyxl==3.1.5
-pandas==3.1.1
-pyogrio==0.13.0
-pyproj==3.8.0
-shapely==2.2.0
-networkx>=3.2
-scipy>=1.11
-pyyaml>=6.0
-pytest>=8.0
-sqlalchemy>=2.0
-psycopg[binary]>=3.1
-geoalchemy2>=0.14
-fastapi>=0.110
-uvicorn[standard]>=0.29
+[project]
+name = "rifaccess"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "geopandas==1.2.0",
+    "numpy==2.5.4",
+    "openpyxl==3.1.5",
+    "pandas==3.1.1",
+    "pyogrio==0.13.0",
+    "pyproj==3.8.0",
+    "shapely==2.2.0",
+    "networkx>=3.2",
+    "scipy>=1.11",
+    "pyyaml>=6.0",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.1",
+    "geoalchemy2>=0.14",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+]
+
+[tool.vercel]
+entrypoint = "app.api.main:app"
